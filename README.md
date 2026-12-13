@@ -87,8 +87,9 @@ automatic animations or gameplay network requests. Review the original artwork i
 
 **Alphabet Trail** shows all 26 uppercase letters. Selecting a letter speaks its
 name; numbered starting dots and arrows guide manuscript strokes. Tracing fills
-the hollow letter in stroke order, pauses gently off the path, and preserves
-progress when the player lifts their finger. Finishing repeats the name and
+the hollow letter in stroke order and pauses gently off the path. Lifting a
+finger after tracing at least 90% of a stroke finishes that stroke. Lifting
+earlier saves progress at the numbered dot. Finishing the letter repeats its name and
 offers **Next letter** (Z wraps to A) and **Back to letters**. Finger, stylus, and
 mouse tracing use the shared logical input service. Installed local English
 speech voices provide names and phonetic approximations (A “ah”, B “buh”); C/G use

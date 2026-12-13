@@ -58,16 +58,18 @@ export class TraceAdapter {
   private up = (event: PointerEvent): void => {
     if (event.pointerId !== this.pointer) return;
     this.send(event, 'move');
-    this.cancel();
+    this.finish('end');
   };
 
-  private cancel = (): void => {
+  private cancel = (): void => this.finish('cancel');
+
+  private finish(phase: 'end' | 'cancel'): void {
     const pointer = this.pointer;
     const surface = this.surface;
     this.pointer = undefined;
     this.surface = undefined;
     if (pointer === undefined) return;
-    this.state.requestTrace({ phase: 'end', x: 0, y: 0 });
+    this.state.requestTrace({ phase, x: 0, y: 0 });
     if (surface?.hasPointerCapture(pointer)) surface.releasePointerCapture(pointer);
-  };
+  }
 }

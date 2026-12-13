@@ -1,4 +1,11 @@
+import type { TraceAction } from '../../input/ActionState';
 import type { Letter, Point } from './letters';
+
+// Hit radii in drawing coordinates, independent of the visible dot and ink.
+const TRACE_RADIUS = 48;
+const END_RADIUS = 28;
+const RELEASE_THRESHOLD = 0.9;
+const DISTANCE_EPSILON = 1e-9; // Allow for roundoff when projecting exactly at 90%.
 
 export interface TraceState {
   stroke: number;
@@ -6,7 +13,7 @@ export interface TraceState {
   drawing: boolean;
   complete: boolean;
 }
-export type TracePhase = 'start' | 'move' | 'end';
+export type TracePhase = TraceAction['phase'];
 export const startTrace = (): TraceState => ({
   stroke: 0,
   distance: 0,
@@ -33,19 +40,32 @@ export const pointAt = (points: readonly Point[], position: number): Point => {
   return points.at(-1)!;
 };
 
-/** Advance only along nearby, forward checkpoints. Wrong turns never erase progress. */
+const finishStroke = (letter: Letter, state: TraceState): TraceState => {
+  const next = state.stroke + 1;
+  return { stroke: next, distance: 0, drawing: false, complete: next === letter.strokes.length };
+};
+
+/** Advance only along the nearby path ahead. Wrong turns never erase progress. */
 export const tracePoint = (
   letter: Letter,
   state: TraceState,
   point: Point,
   phase: TracePhase,
 ): TraceState => {
-  if (phase === 'end') return { ...state, drawing: false };
-  if (state.complete || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return state;
+  if (state.complete) return state;
   const stroke = letter.strokes[state.stroke]!;
+  if (phase === 'end' || phase === 'cancel') {
+    if (
+      phase === 'end' &&
+      state.drawing &&
+      state.distance + DISTANCE_EPSILON >= strokeLength(stroke) * RELEASE_THRESHOLD
+    )
+      return finishStroke(letter, state);
+    return { ...state, drawing: false };
+  }
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return state;
   const current = pointAt(stroke, state.distance);
-  const tolerance = 24;
-  if (phase === 'start') return { ...state, drawing: distance(current, point) <= tolerance };
+  if (phase === 'start') return { ...state, drawing: distance(current, point) <= TRACE_RADIUS };
   if (!state.drawing) return state;
 
   const length = strokeLength(stroke);
@@ -53,19 +73,28 @@ export const tracePoint = (
   let best = state.distance;
   let closest = distance(current, point);
   const limit = Math.min(length, state.distance + 48);
-  for (let candidate = state.distance + 2; candidate <= limit + 1; candidate += 2) {
-    const position = Math.min(length, candidate);
-    const separation = distance(pointAt(stroke, position), point);
+  // Project onto each segment so rounding to checkpoints cannot shift the 90% cutoff.
+  let offset = 0;
+  for (let i = 1; i < stroke.length && offset < limit; i++) {
+    const a = stroke[i - 1]!;
+    const b = stroke[i]!;
+    const segment = distance(a, b);
+    const start = offset;
+    offset += segment;
+    if (offset <= state.distance || segment === 0) continue;
+    const dx = (b.x - a.x) / segment;
+    const dy = (b.y - a.y) / segment;
+    const projected = (point.x - a.x) * dx + (point.y - a.y) * dy;
+    const along = Math.max(0, state.distance - start, Math.min(projected, segment, limit - start));
+    const separation = Math.hypot(point.x - a.x - along * dx, point.y - a.y - along * dy);
     if (separation < closest) {
       closest = separation;
-      best = position;
+      best = start + along;
     }
   }
-  if (closest > tolerance) return { ...state, drawing: false };
-  if (best >= length - 7 && distance(stroke.at(-1)!, point) <= 14) {
-    const next = state.stroke + 1;
-    return { stroke: next, distance: 0, drawing: false, complete: next === letter.strokes.length };
-  }
+  if (closest > TRACE_RADIUS) return { ...state, drawing: false };
+  if (best >= length - 7 && distance(stroke.at(-1)!, point) <= END_RADIUS)
+    return finishStroke(letter, state);
   return { ...state, distance: best };
 };
 

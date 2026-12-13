@@ -22,7 +22,7 @@ export interface PaintAction {
 }
 
 export interface TraceAction {
-  phase: 'start' | 'move' | 'end';
+  phase: 'start' | 'move' | 'end' | 'cancel';
   x: number;
   y: number;
 }
