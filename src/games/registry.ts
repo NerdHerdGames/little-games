@@ -13,6 +13,16 @@ export interface GameDefinition {
 
 export const GAMES: readonly GameDefinition[] = [
   {
+    id: 'color-lab',
+    title: 'Color Lab',
+    description: 'Mix paints, build a color wheel, and paint a seaside town!',
+    sceneKey: 'ColorLab',
+    touchControls: 'none',
+    accentColor: 0x98e5dc,
+    symbol: 'C',
+    icon: { key: 'color-lab-icon', path: 'assets/games/color-lab/icon.svg' },
+  },
+  {
     id: 'burger-stack',
     title: 'Burger Stack',
     description: 'Read the order card and stack burger pieces from the bottom up.',
