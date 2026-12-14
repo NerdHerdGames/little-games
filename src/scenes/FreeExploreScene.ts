@@ -4,7 +4,7 @@ import { actions, preferences } from '../core/services';
 import { goToScene } from '../core/SceneTransitions';
 import { FACTS_BY_PLANET, PLANETS } from '../data/planets';
 import { MenuFocus } from '../ui/MenuFocus';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton } from '../ui/SpaceScene';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 
 export class FreeExploreScene extends Phaser.Scene {
@@ -14,7 +14,7 @@ export class FreeExploreScene extends Phaser.Scene {
   private title!: Phaser.GameObjects.Text;
   private fact!: Phaser.GameObjects.Text;
   private counter!: Phaser.GameObjects.Text;
-  private cards: Phaser.GameObjects.Container[] = [];
+  private cards: ReturnType<typeof addSpaceButton>[] = [];
   constructor() {
     super('FreeExplore');
   }
@@ -29,35 +29,21 @@ export class FreeExploreScene extends Phaser.Scene {
   create(): void {
     this.factIndex = 0;
     this.cards = [];
-    this.cameras.main.setBackgroundColor('#f3f7fb');
-    this.add
-      .text(640, 48, 'Free Explore', {
-        fontFamily: 'Arial',
-        fontSize: '45px',
-        color: '#17324d',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
+    addSpaceHeader(this, 'Free Explore');
     PLANETS.forEach((planet, index) => {
       const x = 145 + index * 245;
-      const panel = this.add.rectangle(0, 0, 215, 76, 0xdbeaf4).setStrokeStyle(4, 0x527694);
-      const label = this.add
-        .text(0, 0, planet.name, {
-          fontFamily: 'Arial',
-          fontSize: '25px',
-          color: '#17324d',
-          fontStyle: 'bold',
-        })
-        .setOrigin(0.5);
-      const card = this.add
-        .container(x, 120, [panel, label])
-        .setSize(215, 76)
-        .setInteractive({ useHandCursor: true });
-      card.on('pointerup', () => {
-        this.focus.set(index);
-        this.factIndex = 0;
-        this.refresh();
-      });
+      const card = addSpaceButton(
+        this,
+        x,
+        155,
+        planet.name,
+        () => {
+          this.focus.set(index);
+          this.factIndex = 0;
+          this.refresh();
+        },
+        215,
+      );
       this.cards.push(card);
     });
     this.illustration = createPlanetArt(this, this.planet().id, 260, 355, {
@@ -68,7 +54,7 @@ export class FreeExploreScene extends Phaser.Scene {
       .text(260, 520, '', {
         fontFamily: 'Arial',
         fontSize: '35px',
-        color: '#17324d',
+        color: '#f5f1e4',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
@@ -76,19 +62,19 @@ export class FreeExploreScene extends Phaser.Scene {
       .text(780, 330, '', {
         fontFamily: 'Arial',
         fontSize: '35px',
-        color: '#17324d',
+        color: '#f5f1e4',
         align: 'center',
         wordWrap: { width: 620 },
         lineSpacing: 10,
       })
       .setOrigin(0.5);
     this.counter = this.add
-      .text(780, 450, '', { fontFamily: 'Arial', fontSize: '21px', color: '#52708b' })
+      .text(780, 450, '', { fontFamily: 'Arial', fontSize: '21px', color: '#b4e8d2' })
       .setOrigin(0.5);
-    addButton(this, 525, 555, 'Previous Fact', () => this.previousFact(), 260);
-    addButton(this, 810, 555, 'Next Fact', () => this.nextFact(), 250);
-    addButton(this, 1080, 555, 'Replay Mission', () => this.replay(), 280);
-    addButton(
+    addSpaceButton(this, 450, 550, 'Previous Fact', () => this.previousFact(), 230);
+    addSpaceButton(this, 695, 550, 'Next Fact', () => this.nextFact(), 230);
+    addSpaceButton(this, 940, 550, 'Replay Mission', () => this.replay(), 230);
+    addSpaceButton(
       this,
       500,
       655,
@@ -96,7 +82,7 @@ export class FreeExploreScene extends Phaser.Scene {
       () => speak(this.planet().name, preferences.current.muted),
       250,
     );
-    addButton(this, 820, 655, 'Main Menu', () => goToScene(this, 'MainMenu'), 250);
+    addSpaceButton(this, 820, 655, 'Main Menu', () => goToScene(this, 'MainMenu'), 250);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopSpeaking);
     this.refresh();
   }
@@ -128,7 +114,7 @@ export class FreeExploreScene extends Phaser.Scene {
     stopSpeaking();
     const planet = this.planet();
     const facts = this.facts();
-    this.cards.forEach((card, index) => card.setScale(index === this.focus.current ? 1.07 : 1));
+    this.cards.forEach((card, index) => card.setSelected(index === this.focus.current));
     this.illustration.destroy(true);
     this.illustration = createPlanetArt(this, planet.id, 260, 355, {
       maxWidth: 255,

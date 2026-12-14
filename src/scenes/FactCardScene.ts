@@ -4,7 +4,7 @@ import { actions, preferences, progress } from '../core/services';
 import { goToScene } from '../core/SceneTransitions';
 import { FACTS_BY_PLANET, PLANETS } from '../data/planets';
 import type { PlanetId } from '../storage/ProgressStore';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, spacePanel } from '../ui/SpaceScene';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 
 type FactPlanetId = keyof typeof FACTS_BY_PLANET;
@@ -32,40 +32,33 @@ export class FactCardScene extends Phaser.Scene {
     this.planetId = isFactPlanetId(data.planetId) ? data.planetId : 'ceres';
     this.facts = FACTS_BY_PLANET[this.planetId];
     const planet = PLANETS.find((candidate) => candidate.id === this.planetId);
-    this.cameras.main.setBackgroundColor('#17324d');
     createPlanetArt(this, this.planetId, 230, 340, { maxWidth: 330, maxHeight: 270 });
-    this.add
-      .text(720, 110, `${planet?.name ?? 'Planet'} Discovery Card`, {
-        fontFamily: 'Arial',
-        fontSize: '47px',
-        color: '#fff4c2',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
+    addSpaceHeader(this, (planet?.name ?? 'Planet') + ' Discovery Card');
+    spacePanel(this, 790, 310, 750, 350);
     this.fact = this.add
-      .text(720, 300, '', {
+      .text(790, 300, '', {
         fontFamily: 'Arial',
         fontSize: '38px',
-        color: '#ffffff',
+        color: '#f5f1e4',
         align: 'center',
         wordWrap: { width: 680 },
         lineSpacing: 12,
       })
       .setOrigin(0.5);
     this.counter = this.add
-      .text(720, 445, '', { fontFamily: 'Arial', fontSize: '22px', color: '#c7d9ed' })
+      .text(790, 445, '', { fontFamily: 'Arial', fontSize: '22px', color: '#c7d9ed' })
       .setOrigin(0.5);
-    addButton(this, 500, 555, 'Previous', () => this.previous(), 250);
-    addButton(this, 790, 555, 'Next', () => this.next(), 250);
-    addButton(
+    addSpaceButton(this, 500, 555, 'Previous', () => this.previous(), 250);
+    addSpaceButton(this, 790, 555, 'Next', () => this.next(), 250);
+    addSpaceButton(
       this,
-      270,
+      500,
       650,
       'Read Aloud',
       () => speak(this.facts[this.index] ?? '', preferences.current.muted),
       260,
     );
-    addButton(this, 930, 650, 'Finish Mission', () => this.finish(), 320);
+    addSpaceButton(this, 810, 650, 'Finish Mission', () => this.finish(), 320);
     this.refresh();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopSpeaking);
   }

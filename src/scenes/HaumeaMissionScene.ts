@@ -8,7 +8,7 @@ import {
   getHaumeaShape,
   type HaumeaSpinState,
 } from '../games/haumea/rules';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, spacePanel } from '../ui/SpaceScene';
 import { enableSwipeSpinControl } from '../ui/SwipeSpinControl';
 
 const CENTER_X = 710;
@@ -23,6 +23,7 @@ export class HaumeaMissionScene extends Phaser.Scene {
   private progressText!: Phaser.GameObjects.Text;
   private feedbackText!: Phaser.GameObjects.Text;
   private paused = false;
+  private pauseButton!: HTMLButtonElement;
   private finishing = false;
   private pausePanel: Phaser.GameObjects.Container | undefined;
   private disableSwipe: (() => void) | undefined;
@@ -35,22 +36,12 @@ export class HaumeaMissionScene extends Phaser.Scene {
     this.mission = createHaumeaMission();
     this.paused = false;
     this.finishing = false;
-    this.cameras.main.setBackgroundColor('#10243d');
 
-    this.add.text(35, 30, "Haumea's Speedy Spin", {
-      fontFamily: 'Arial',
-      fontSize: '40px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
+    const header = addSpaceHeader(this, "Haumea's Speedy Spin", {
+      instruction: 'Swipe Haumea or hold an arrow to spin it into an oval.',
+      tool: { label: 'Pause', activate: () => this.togglePause() },
     });
-    this.add.text(35, 78, 'Swipe Haumea, or hold any arrow, to spin it into an oval.', {
-      fontFamily: 'Arial',
-      fontSize: '21px',
-      color: '#d7e8ff',
-      wordWrap: { width: 800 },
-    });
-    addButton(this, 1125, 55, 'Pause', () => this.togglePause(), 205);
-
+    this.pauseButton = header.tool!;
     this.add.ellipse(CENTER_X, CENTER_Y, 450, 230, 0x8fc6d4, 0.08).setStrokeStyle(4, 0x8fc6d4, 0.7);
     this.add
       .text(CENTER_X, 555, 'HAUMEA SHAPE', {
@@ -70,22 +61,22 @@ export class HaumeaMissionScene extends Phaser.Scene {
       .setStrokeStyle(7, 0xfff4c2, 0.9);
     this.haumea = this.add.container(CENTER_X, CENTER_Y, [band, body, patchLeft, patchRight]);
 
-    this.add.rectangle(205, 350, 290, 310, 0x1d3d5d).setStrokeStyle(5, 0x7fa5c7);
+    spacePanel(this, 205, 350, 290, 310);
     this.add
       .text(205, 245, 'Spin power', {
         fontFamily: 'Arial',
         fontSize: '28px',
-        color: '#ffffff',
+        color: '#f5f1e4',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
     this.add.rectangle(205, 315, 230, 38, 0x0d1b2a).setStrokeStyle(4, 0xffffff);
-    this.progressFill = this.add.rectangle(90, 315, 0, 30, 0xffd65a).setOrigin(0, 0.5);
+    this.progressFill = this.add.rectangle(90, 315, 0, 30, 0xb4e8d2).setOrigin(0, 0.5);
     this.progressText = this.add
       .text(205, 370, '0% spun', {
         fontFamily: 'Arial',
         fontSize: '26px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
@@ -93,7 +84,7 @@ export class HaumeaMissionScene extends Phaser.Scene {
       .text(205, 450, 'Start with a round world.', {
         fontFamily: 'Arial',
         fontSize: '21px',
-        color: '#d7e8ff',
+        color: '#d2e0ee',
         align: 'center',
         wordWrap: { width: 250 },
       })
@@ -153,8 +144,8 @@ export class HaumeaMissionScene extends Phaser.Scene {
       .text(710, 365, "Wonderful! You made Haumea's stretched shape!", {
         fontFamily: 'Arial',
         fontSize: '34px',
-        color: '#17324d',
-        backgroundColor: '#fff4c2',
+        color: '#10273b',
+        backgroundColor: '#b4e8d2',
         padding: { x: 24, y: 18 },
         fontStyle: 'bold',
         align: 'center',
@@ -169,6 +160,7 @@ export class HaumeaMissionScene extends Phaser.Scene {
 
   private togglePause(): void {
     this.paused = !this.paused;
+    this.pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
     if (!this.paused) {
       this.pausePanel?.destroy();
       this.pausePanel = undefined;
@@ -179,12 +171,12 @@ export class HaumeaMissionScene extends Phaser.Scene {
       .text(640, 220, 'Paused', {
         fontFamily: 'Arial',
         fontSize: '54px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
-    const resume = addButton(this, 640, 350, 'Keep Spinning', () => this.togglePause(), 360);
-    const leave = addButton(
+    const resume = addSpaceButton(this, 640, 350, 'Keep Spinning', () => this.togglePause(), 360);
+    const leave = addSpaceButton(
       this,
       640,
       460,

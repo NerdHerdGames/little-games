@@ -15,6 +15,7 @@ import {
   TOTAL_TASKS,
   type TrainingState,
 } from './rules';
+import { spaceHeader, syncSpaceHeader } from '../../ui/SpaceHeader';
 import './style.css';
 
 const button = (action: string, label: string, className = ''): string =>
@@ -34,7 +35,7 @@ export class AstronautAcademyScene extends Phaser.Scene {
     this.training = createTraining();
     this.started = false;
     this.leaving = false;
-    this.menu = new ActionMenu(actions, 'astronaut-academy', 'Astronaut Academy');
+    this.menu = new ActionMenu(actions, 'space-lab astronaut-academy', 'Astronaut Academy');
     this.render();
     window.addEventListener('preferenceschange', this.syncPreferences);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -52,7 +53,7 @@ export class AstronautAcademyScene extends Phaser.Scene {
   }
 
   private activate(id: string): void {
-    if (id === 'games') return this.leave();
+    if (id === 'library') return this.leave();
     if (id === 'mute') {
       preferences.toggleMute();
       return;
@@ -112,8 +113,7 @@ export class AstronautAcademyScene extends Phaser.Scene {
     const station = STATIONS[this.training.station]!;
     const done = this.training.complete;
     this.menu.setContent(`
-      <header class="academy-header"><div class="academy-brand"><span class="academy-brand-icon" aria-hidden="true">${icon('helmet')}</span><div><span class="academy-kicker">LITTLE GAMES / DISCOVERY LAB</span><h1>Astronaut Academy</h1></div></div>
-        <nav aria-label="Game options">${button('mute', '', 'academy-option')}${button('motion', '', 'academy-option')}${button('games', 'Games', 'academy-option')}</nav></header>
+      ${spaceHeader('Astronaut Academy')}
       <ol class="academy-stations" aria-label="Training stations">${STATIONS.map((item, index) => `<li ${this.started && !done && index === this.training.station ? 'aria-current="step"' : ''} class="${done || index < this.training.station ? 'finished' : ''}"><span aria-hidden="true">${done || index < this.training.station ? '✓' : `0${index + 1}`}</span>${item.title}${done || index < this.training.station ? '<span class="academy-sr"> complete</span>' : ''}</li>`).join('')}</ol>
       <main class="academy-workspace"><div class="academy-illustration"><span class="academy-kicker">${done ? 'EXPLORER / TRAINING COMPLETE' : !this.started ? 'YOUR NEXT ADVENTURE STARTS HERE' : `STATION 0${this.training.station + 1} / ${station.skill.toUpperCase()}`}</span>${stageArt(this.training.station, done)}<div class="academy-art-caption"><span class="academy-kicker">${done ? 'CURIOUS MINDS GO FAR' : 'SMALL STEPS. BIG DISCOVERIES.'}</span><strong>${done ? 'Keep asking questions.' : !this.started ? 'Hello, space explorer.' : station.skill + '.'}</strong><p>A pretend mission. Real things to learn.</p></div></div>
         <section class="academy-panel" aria-labelledby="academy-title">${this.panel()}</section></main>`);
@@ -134,16 +134,7 @@ export class AstronautAcademyScene extends Phaser.Scene {
   private syncPreferences = (): void => {
     const { muted, reducedMotion } = preferences.current;
     this.menu.root.dataset.reducedMotion = String(reducedMotion);
-    for (const [action, text, pressed] of [
-      ['mute', muted ? 'Sound off' : 'Sound on', muted],
-      ['motion', reducedMotion ? 'Still view' : 'Gentle motion', reducedMotion],
-    ] as const) {
-      const element = this.menu.root.querySelector(`[data-action="${action}"]`);
-      if (element) {
-        element.textContent = text;
-        element.setAttribute('aria-pressed', String(pressed));
-      }
-    }
+    syncSpaceHeader(this.menu.root, preferences.current);
     const read = this.menu.root.querySelector<HTMLButtonElement>('[data-action="read"]');
     if (read) {
       read.disabled = muted;

@@ -19,6 +19,7 @@ import {
   type FlightPlan,
   type RocketBuild,
 } from './rules';
+import { spaceHeader, syncSpaceHeader } from '../../ui/SpaceHeader';
 import './style.css';
 
 type WorkshopStep = 'build' | 'destination' | 'flight' | 'arrived';
@@ -66,7 +67,7 @@ export class RocketWorkshopScene extends Phaser.Scene {
     this.elapsed = 0;
     this.paused = false;
     this.leaving = false;
-    this.menu = new ActionMenu(actions, 'rocket-workshop', 'Rocket Workshop');
+    this.menu = new ActionMenu(actions, 'space-lab rocket-workshop', 'Rocket Workshop');
     this.render();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.menu.destroy();
@@ -166,12 +167,7 @@ export class RocketWorkshopScene extends Phaser.Scene {
   private render(): void {
     const flying = this.step === 'flight' || this.step === 'arrived';
     this.menu.setContent(`
-      <header class="rocket-header">
-        <div class="rocket-brand"><span class="rocket-brand-mark" aria-hidden="true">↗</span><div><span class="rocket-eyebrow">LITTLE GAMES / SPACE LAB</span><h1>Rocket Workshop</h1></div></div>
-        <nav aria-label="Game options">
-          ${button('mute', '', 'rocket-option')}${button('motion', '', 'rocket-option')}${button('library', 'Games', 'rocket-option')}
-        </nav>
-      </header>
+      ${spaceHeader('Rocket Workshop')}
       <ol class="rocket-steps" aria-label="Your trip">
         <li class="${this.step === 'build' ? 'current' : ''}"><span>1</span> Build a rocket</li>
         <li class="${this.step === 'destination' ? 'current' : ''}"><span>2</span> Pick a planet</li>
@@ -327,11 +323,7 @@ export class RocketWorkshopScene extends Phaser.Scene {
   }
 
   private updatePreferenceButtons(): void {
-    this.setText('[data-action="mute"]', preferences.current.muted ? 'Sound off' : 'Sound on');
-    this.setText(
-      '[data-action="motion"]',
-      preferences.current.reducedMotion ? 'Still view' : 'Gentle motion',
-    );
+    syncSpaceHeader(this.menu.root, preferences.current);
     this.menu.root
       .querySelector('[data-action="mute"]')
       ?.setAttribute('aria-label', preferences.current.muted ? 'Turn sound on' : 'Turn sound off');

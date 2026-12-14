@@ -9,27 +9,6 @@
   color: #f5f1e4;
   touch-action: pan-y;
 }
-.solar-orbit-explorer button {
-  min-width: 64px;
-  min-height: 64px;
-  padding: 10px 14px;
-  border: 1px solid #526980;
-  border-radius: 12px;
-  color: #f5f1e4;
-  background: #1c314b;
-  font:
-    700 16px Arial,
-    sans-serif;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.solar-orbit-explorer button:active {
-  background: #365570;
-}
-.solar-orbit-explorer button:focus-visible {
-  outline: 4px solid #b4e8d2;
-  outline-offset: 3px;
-}
 .solar-orbit-explorer h1,
 .solar-orbit-explorer h2,
 .solar-orbit-explorer h3,
@@ -43,28 +22,6 @@
     sans-serif;
   letter-spacing: 1.5px;
   color: #a3c2db;
-}
-.solar-orbit-header {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 14px 28px;
-  border-bottom: 1px solid #344960;
-  background: #14253d;
-}
-.solar-orbit-header h1 {
-  margin-top: 3px;
-  font-size: clamp(22px, 2.6vw, 35px);
-  letter-spacing: -0.8px;
-}
-.solar-orbit-header nav {
-  display: flex;
-  gap: 8px;
-}
-.solar-orbit-header button {
-  font-size: 14px;
 }
 .solar-orbit-layout {
   flex: 1;
@@ -226,11 +183,6 @@
   color: #a3c2db;
 }
 @media (max-width: 900px) {
-  .solar-orbit-header {
-    padding: 12px 16px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
   .solar-orbit-layout {
     flex: none;
     grid-template-columns: minmax(0, 1fr);
@@ -261,14 +213,4 @@
     left: 10px;
     right: 10px;
   }
-}
-@media (orientation: portrait) {
-  .solar-orbit-header {
-    padding-top: 48px;
-  }
-}
-
-.solar-orbit-explorer button:disabled {
-  opacity: 0.6;
-  cursor: default;
 }

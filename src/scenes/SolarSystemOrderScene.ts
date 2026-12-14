@@ -10,15 +10,15 @@ import {
   type SolarOrderId,
   type SolarOrderState,
 } from '../games/solar-system-order/rules';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, spacePanel } from '../ui/SpaceScene';
 import { enableDragPlacement } from '../ui/DragPlacement';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 import { enableTapSelection } from '../ui/TapSelection';
 
 const TRAY_X = [100, 280, 460, 640, 820, 1000, 1180] as const;
 const SLOT_X = TRAY_X;
-const SLOT_Y = [345, 485] as const;
-const TRAY_Y = [125, 215] as const;
+const SLOT_Y = [365, 505] as const;
+const TRAY_Y = [145, 235] as const;
 
 interface OrderPiece {
   id: SolarOrderId;
@@ -34,7 +34,7 @@ export class SolarSystemOrderScene extends Phaser.Scene {
   private order: SolarOrderState = createSolarOrderGame();
   private pieces: OrderPiece[] = [];
   private feedbackText!: Phaser.GameObjects.Text;
-  private progressText!: Phaser.GameObjects.Text;
+  private progressText!: Element;
   private locked = false;
 
   constructor() {
@@ -49,38 +49,18 @@ export class SolarSystemOrderScene extends Phaser.Scene {
     this.order = createSolarOrderGame();
     this.pieces = [];
     this.locked = false;
-    this.cameras.main.setBackgroundColor('#10243d');
-    this.add.text(25, 16, 'Solar System Order', {
-      fontFamily: 'Arial',
-      fontSize: '39px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
-    });
-    this.add.text(25, 61, 'Drag each object into its distance-from-the-Sun slot.', {
-      fontFamily: 'Arial',
-      fontSize: '20px',
-      color: '#d7e8ff',
-    });
-    this.progressText = this.add
-      .text(760, 44, '', {
-        fontFamily: 'Arial',
-        fontSize: '23px',
-        color: '#fff4c2',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    addButton(this, 1135, 46, 'Game Library', () => this.scene.start('GameHub'), 240);
+    this.progressText = addSpaceHeader(this, 'Solar System Order', {
+      instruction: 'Drag each world into order, nearest to farthest from the Sun.',
+    }).score;
     this.add
-      .text(640, 95, 'All fourteen choices shown • pictures and spaces are not to scale', {
+      .text(640, 666, 'Sizes and distances are not to scale.', {
         fontFamily: 'Arial',
         fontSize: '18px',
-        color: '#b9d9e5',
-        fontStyle: 'bold',
+        color: '#a3c2db',
       })
       .setOrigin(0.5);
-
     for (const id of SOLAR_SYSTEM_ORDER) {
-      const display = this.createObject(id, 0, 125).setDepth(15);
+      const display = this.createObject(id, 0, TRAY_Y[0]).setDepth(15);
       const cleanupDrag = enableDragPlacement(this, display, {
         onSelect: () => display.setDepth(30),
         onDrop: (x, y) => this.dropObject(id, x, y),
@@ -90,7 +70,7 @@ export class SolarSystemOrderScene extends Phaser.Scene {
         id,
         display,
         trayX: 0,
-        trayY: 125,
+        trayY: TRAY_Y[0],
         cleanupDrag,
         cleanupTap: undefined,
         placed: false,
@@ -104,31 +84,31 @@ export class SolarSystemOrderScene extends Phaser.Scene {
       stopSpeaking();
     });
 
-    this.add.rectangle(640, 420, 1220, 300, 0xfffbec).setStrokeStyle(8, 0x7fa5c7);
+    spacePanel(this, 640, 435, 1220, 286);
     this.add
-      .text(62, 292, 'NEAR', {
+      .text(65, 312, 'NEAR', {
         fontFamily: 'Arial',
         fontSize: '17px',
-        color: '#46627a',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
     this.add
-      .text(62, 535, 'FAR', {
+      .text(65, 559, 'FAR', {
         fontFamily: 'Arial',
         fontSize: '17px',
-        color: '#46627a',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
     SOLAR_SYSTEM_ORDER.forEach((_id, index) => {
       const { x, y } = this.slotPosition(index);
-      this.add.ellipse(x, y, 140, 102, 0xe7f0f4).setStrokeStyle(5, 0x46627a);
+      this.add.ellipse(x, y, 140, 102, 0x091425).setStrokeStyle(2, 0x526980);
       this.add
         .text(x, y - 34, `${index + 1}`, {
           fontFamily: 'Arial',
           fontSize: '17px',
-          color: '#17324d',
+          color: '#f5f1e4',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
@@ -138,26 +118,26 @@ export class SolarSystemOrderScene extends Phaser.Scene {
           .text(x + (firstRow ? 89 : -89), y, firstRow ? '→' : '←', {
             fontFamily: 'Arial',
             fontSize: '25px',
-            color: '#7fa5c7',
+            color: '#b4e8d2',
             fontStyle: 'bold',
           })
           .setOrigin(0.5);
       }
     });
     this.add
-      .text(1215, 390, '↓', {
+      .text(1180, 435, '↓', {
         fontFamily: 'Arial',
         fontSize: '30px',
-        color: '#7fa5c7',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     this.feedbackText = this.add
-      .text(640, 600, 'Place any object into its correct numbered slot.', {
+      .text(640, 616, 'Place any object into its correct numbered slot.', {
         fontFamily: 'Arial',
         fontSize: '23px',
-        color: '#d7e8ff',
+        color: '#d2e0ee',
         fontStyle: 'bold',
         align: 'center',
         wordWrap: { width: 850 },
@@ -214,11 +194,11 @@ export class SolarSystemOrderScene extends Phaser.Scene {
       piece.display.setVisible(trayIndex >= 0);
       if (trayIndex >= 0) {
         piece.trayX = TRAY_X[trayIndex % 7] ?? 100;
-        piece.trayY = TRAY_Y[Math.floor(trayIndex / 7)] ?? 125;
+        piece.trayY = TRAY_Y[Math.floor(trayIndex / 7)] ?? TRAY_Y[0];
         piece.display.setPosition(piece.trayX, piece.trayY).setDepth(15);
       }
     }
-    this.progressText.setText(`Placed: ${this.order.placed.length} of 14`);
+    this.progressText.textContent = `Placed: ${this.order.placed.length} of 14`;
   }
 
   private closestSlot(x: number, y: number): number {
@@ -244,26 +224,19 @@ export class SolarSystemOrderScene extends Phaser.Scene {
 
   private completeGame(): void {
     const shade = this.add.rectangle(0, 0, 1280, 720, 0x0d1b2a, 0.9).setOrigin(0);
-    const panel = this.add.rectangle(640, 350, 800, 430, 0xfffbec).setStrokeStyle(8, 0xffd65a);
+    const panel = spacePanel(this, 640, 350, 800, 430);
     const title = this.add
       .text(640, 240, 'Wonderful! You ordered fourteen worlds from near to far!', {
         fontFamily: 'Arial',
         fontSize: '38px',
-        color: '#17324d',
+        color: '#f5f1e4',
         fontStyle: 'bold',
         align: 'center',
         wordWrap: { width: 690 },
       })
       .setOrigin(0.5);
-    const replay = addButton(this, 500, 445, 'Play Again', () => this.scene.restart(), 250);
-    const library = addButton(
-      this,
-      790,
-      445,
-      'Game Library',
-      () => this.scene.start('GameHub'),
-      250,
-    );
+    const replay = addSpaceButton(this, 500, 445, 'Play Again', () => this.scene.restart(), 250);
+    const library = addSpaceButton(this, 790, 445, 'Games', () => this.scene.start('GameHub'), 250);
     this.add.container(0, 0, [shade, panel, title, replay, library]).setDepth(100);
   }
 
@@ -274,8 +247,8 @@ export class SolarSystemOrderScene extends Phaser.Scene {
       .text(0, 32, SOLAR_ORDER_NAMES[id], {
         fontFamily: 'Arial',
         fontSize: '15px',
-        color: '#ffffff',
-        backgroundColor: '#17324d',
+        color: '#f5f1e4',
+        backgroundColor: '#14253d',
         padding: { x: 4, y: 2 },
         fontStyle: 'bold',
       })

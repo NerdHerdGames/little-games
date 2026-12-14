@@ -4,7 +4,7 @@ import { goToScene } from '../core/SceneTransitions';
 import { actions, preferences, progress } from '../core/services';
 import { createPlutoPuzzle, PLUTO_PIECES } from '../games/pluto/rules';
 import { placePuzzlePiece, type PlacementPuzzleState } from '../games/puzzle/rules';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton } from '../ui/SpaceScene';
 import { enableDragPlacement } from '../ui/DragPlacement';
 import { MenuFocus } from '../ui/MenuFocus';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
@@ -33,6 +33,7 @@ export class PlutoMissionScene extends Phaser.Scene {
   private targetFocus = new MenuFocus(TARGETS.length);
   private heldPieceId: string | undefined;
   private paused = false;
+  private pauseButton!: HTMLButtonElement;
   private pausePanel: Phaser.GameObjects.Container | undefined;
   private instruction!: Phaser.GameObjects.Text;
   private cleanupDrag: Array<() => void> = [];
@@ -54,19 +55,11 @@ export class PlutoMissionScene extends Phaser.Scene {
     this.heldPieceId = undefined;
     this.paused = false;
     this.finishing = false;
-    this.cameras.main.setBackgroundColor('#101d35');
-    this.add.text(35, 32, "Pluto's Heart Puzzle", {
-      fontFamily: 'Arial',
-      fontSize: '40px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
+    const header = addSpaceHeader(this, "Pluto's Heart Puzzle", {
+      instruction: 'Put each numbered piece in the matching space.',
+      tool: { label: 'Pause', activate: () => this.togglePause() },
     });
-    this.add.text(35, 80, 'Put each numbered piece into the matching space.', {
-      fontFamily: 'Arial',
-      fontSize: '22px',
-      color: '#d7e8ff',
-    });
-    addButton(this, 1120, 55, 'Pause', () => this.togglePause(), 210);
+    this.pauseButton = header.tool!;
 
     createPlanetArt(this, 'pluto', 820, 365, { maxWidth: 510, maxHeight: 510 });
     this.add
@@ -119,7 +112,7 @@ export class PlutoMissionScene extends Phaser.Scene {
       .text(805, 665, '', {
         fontFamily: 'Arial',
         fontSize: '22px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         align: 'center',
       })
       .setOrigin(0.5);
@@ -276,8 +269,8 @@ export class PlutoMissionScene extends Phaser.Scene {
       .text(820, 360, "Pluto's heart is complete!", {
         fontFamily: 'Arial',
         fontSize: '43px',
-        color: '#17324d',
-        backgroundColor: '#fff4c2',
+        color: '#10273b',
+        backgroundColor: '#b4e8d2',
         padding: { x: 24, y: 18 },
         fontStyle: 'bold',
       })
@@ -290,6 +283,7 @@ export class PlutoMissionScene extends Phaser.Scene {
 
   private togglePause(): void {
     this.paused = !this.paused;
+    this.pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
     if (!this.paused) {
       this.pausePanel?.destroy();
       this.pausePanel = undefined;
@@ -300,12 +294,12 @@ export class PlutoMissionScene extends Phaser.Scene {
       .text(640, 220, 'Paused', {
         fontFamily: 'Arial',
         fontSize: '54px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
-    const resume = addButton(this, 640, 350, 'Keep Puzzling', () => this.togglePause(), 360);
-    const leave = addButton(
+    const resume = addSpaceButton(this, 640, 350, 'Keep Puzzling', () => this.togglePause(), 360);
+    const leave = addSpaceButton(
       this,
       640,
       460,

@@ -1,8 +1,7 @@
 .rocket-workshop {
-  --rocket-ink: #172940;
-  --rocket-muted: #52647a;
-  --rocket-paper: #faf6ec;
-  --rocket-teal: #26766e;
+  --rocket-ink: var(--space-text);
+  --rocket-muted: var(--space-muted);
+  --rocket-paper: var(--space-sky);
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -13,55 +12,11 @@
   background: var(--rocket-paper);
   touch-action: pan-y;
 }
-.rocket-workshop button {
-  min-width: 64px;
-  min-height: 64px;
-  padding: 10px 16px;
-  border: 2px solid #c9cabb;
-  border-radius: 12px;
-  font:
-    700 17px Arial,
-    sans-serif;
-  color: var(--rocket-ink);
-  background: var(--rocket-paper);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.rocket-workshop button:active {
-  background: #e8dfc6;
-}
-.rocket-workshop button:focus-visible {
-  outline: 4px solid #26766e;
-  outline-offset: 3px;
-}
 .rocket-workshop h1,
 .rocket-workshop h2,
 .rocket-workshop h3,
 .rocket-workshop p {
   margin: 0;
-}
-.rocket-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 28px;
-  border-bottom: 1px solid #d9d6c9;
-}
-.rocket-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.rocket-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: #172940;
-  color: #a5e8d7;
-  font-size: 37px;
 }
 .rocket-eyebrow {
   display: block;
@@ -71,17 +26,6 @@
   letter-spacing: 1.4px;
   color: var(--rocket-muted);
 }
-.rocket-header h1 {
-  font-size: clamp(22px, 2.5vw, 34px);
-  letter-spacing: -1.2px;
-}
-.rocket-header nav {
-  display: flex;
-  gap: 8px;
-}
-.rocket-workshop .rocket-option {
-  font-size: 14px;
-}
 .rocket-steps {
   display: flex;
   justify-content: center;
@@ -90,7 +34,7 @@
   margin: 0;
   padding: 11px 20px;
   list-style: none;
-  border-bottom: 1px solid #d9d6c9;
+  border-bottom: 1px solid var(--space-line);
   color: var(--rocket-muted);
   font-size: 14px;
 }
@@ -104,7 +48,7 @@
   place-items: center;
   width: 23px;
   height: 23px;
-  border: 1px solid #9ea697;
+  border: 1px solid var(--space-border);
   border-radius: 50%;
   font-size: 12px;
 }
@@ -115,8 +59,8 @@
   text-underline-offset: 5px;
 }
 .rocket-steps .current > span {
-  background: var(--rocket-ink);
-  color: #fff;
+  background: var(--space-accent);
+  color: var(--space-ink);
 }
 .rocket-workspace {
   flex: 1;
@@ -131,8 +75,8 @@
   justify-content: center;
   min-height: 0;
   overflow: hidden;
-  background: #101e34;
-  color: #f7efd8;
+  background: var(--space-sky);
+  color: var(--space-text);
 }
 .rocket-preview [data-stage] {
   min-height: 0;
@@ -151,7 +95,7 @@
   left: 28px;
   font-size: 11px;
   letter-spacing: 1.6px;
-  color: #b3c7da;
+  color: var(--space-muted);
 }
 .rocket-preview-caption {
   display: grid;
@@ -160,16 +104,18 @@
   padding: 0 20px 24px;
   text-align: center;
   font-size: 13px;
-  color: #b3c7da;
+  color: var(--space-muted);
 }
 .rocket-preview-caption .rocket-eyebrow {
-  color: #a5e8d7;
+  color: var(--space-accent);
 }
 .rocket-preview-caption strong {
   font-size: 25px;
-  color: #f7efd8;
+  color: var(--space-text);
 }
 .rocket-panel {
+  background: var(--space-panel);
+  border-left: 1px solid var(--space-line);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -196,9 +142,9 @@
   align-items: center;
   gap: 10px;
   padding: 8px;
-  border: 1px solid #d9d6c9;
+  border: 1px solid var(--space-line);
   border-radius: 14px;
-  background: #fffcf5;
+  background: var(--space-button);
 }
 .rocket-part-number {
   font: 700 12px monospace;
@@ -208,7 +154,7 @@
   flex-shrink: 0;
   padding: 0;
   font-size: 34px;
-  background: #f0eadb;
+  background: var(--space-panel);
 }
 .rocket-part-copy {
   flex: 1;
@@ -237,8 +183,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   padding: 14px 0;
-  border-top: 1px solid #d9d6c9;
-  border-bottom: 1px solid #d9d6c9;
+  border-top: 1px solid var(--space-line);
+  border-bottom: 1px solid var(--space-line);
 }
 .rocket-stats strong {
   display: block;
@@ -246,14 +192,14 @@
   font-size: 15px;
 }
 .rocket-workshop .rocket-primary {
-  border-color: #173f40;
-  background: #26766e;
-  color: #fffdf2;
-  box-shadow: 0 3px 0 #173f40;
+  border-color: var(--space-accent);
+  background: var(--space-accent);
+  color: var(--space-ink);
+
   font-size: 20px;
 }
 .rocket-workshop .rocket-primary:active {
-  background: #1c5852;
+  background: #8bcdb6;
 }
 .rocket-panel-actions {
   display: flex;
@@ -275,8 +221,8 @@
   gap: 4px;
   min-height: 90px;
   padding: 8px 4px;
-  border-color: #d4d2c5;
-  background: #fffdf7;
+  border-color: var(--space-border);
+  background: var(--space-button);
   font-size: 14px;
 }
 .rocket-worlds button img {
@@ -286,9 +232,10 @@
   image-rendering: pixelated;
 }
 .rocket-workshop .rocket-worlds [aria-pressed='true'] {
-  border-color: #26766e;
-  background: #e3f1e8;
-  box-shadow: inset 0 0 0 1px #26766e;
+  border-color: var(--space-accent);
+  background: var(--space-accent);
+  color: var(--space-ink);
+  box-shadow: inset 0 0 0 1px var(--space-accent);
 }
 .rocket-worlds [aria-pressed='true']::after {
   content: '✓';
@@ -305,9 +252,9 @@
 }
 .rocket-flight-card {
   padding: 28px;
-  border: 1px solid #d9d6c9;
+  border: 1px solid var(--space-line);
   border-radius: 18px;
-  background: #fffcf5;
+  background: var(--space-button);
 }
 .rocket-flight-card h3 {
   margin-top: 8px;
@@ -322,7 +269,7 @@
 .rocket-flight-card progress {
   width: 100%;
   height: 16px;
-  accent-color: #26766e;
+  accent-color: var(--space-accent);
 }
 .rocket-route-labels {
   display: flex;
@@ -345,9 +292,9 @@
   justify-items: center;
   gap: 14px;
   padding: 30px 20px;
-  border: 1px solid #b7d5c2;
+  border: 1px solid var(--space-line);
   border-radius: 18px;
-  background: #eaf3e9;
+  background: var(--space-button);
   text-align: center;
 }
 .rocket-arrival-check {
@@ -356,8 +303,8 @@
   width: 66px;
   height: 66px;
   border-radius: 50%;
-  background: #26766e;
-  color: #fff;
+  background: var(--space-accent);
+  color: var(--space-ink);
   font-size: 38px;
 }
 .rocket-arrival h3 {
@@ -372,19 +319,47 @@
   font-size: 14px;
 }
 @media (min-width: 851px) and (max-height: 760px) {
-  .rocket-header {
-    padding: 8px 24px;
+  .rocket-parts {
+    gap: 5px;
   }
   .rocket-panel {
-    padding-top: 18px;
-    padding-bottom: 18px;
-    gap: 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    gap: 8px;
   }
   .rocket-part-row {
-    padding: 4px 8px;
+    padding: 3px 8px;
   }
   .rocket-stats {
-    padding: 10px 0;
+    padding: 6px 0;
+  }
+}
+@media (min-width: 851px) and (max-height: 680px) {
+  .rocket-parts {
+    gap: 4px;
+  }
+  .rocket-part-row {
+    padding: 0 6px;
+  }
+  .rocket-panel .rocket-panel-heading h2 {
+    font-size: 22px;
+  }
+  .rocket-panel-heading .rocket-eyebrow {
+    display: none;
+  }
+  .rocket-panel-heading p {
+    margin: 2px 0;
+    font-size: 14px;
+  }
+  .rocket-steps {
+    padding: 5px;
+  }
+  .rocket-panel {
+    gap: 6px;
+    padding: 8px 16px;
+  }
+  .rocket-stats {
+    padding: 3px 0;
   }
 }
 @media (max-width: 1050px) {
@@ -393,13 +368,6 @@
   }
   .rocket-part-row {
     gap: 7px;
-  }
-  .rocket-header {
-    padding-right: 14px;
-    padding-left: 14px;
-  }
-  .rocket-brand-mark {
-    display: none;
   }
 }
 @media (max-width: 850px) {
@@ -425,13 +393,6 @@
   .rocket-preview-caption strong {
     font-size: 20px;
   }
-  .rocket-header {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .rocket-header nav {
-    justify-content: center;
-  }
   .rocket-steps {
     gap: 12px;
     padding-right: 8px;
@@ -450,10 +411,5 @@
   }
   .rocket-worlds {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (orientation: portrait) {
-  .rocket-header {
-    padding-top: 48px;
   }
 }

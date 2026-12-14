@@ -31,6 +31,14 @@ export class KeyboardAdapter {
   private onKey(event: KeyboardEvent, down: boolean): void {
     const action = KEY_ACTIONS[event.code];
     if (!action) return;
+    // A focused native toolbar handles Enter/Space through its own click action.
+    if (
+      !this.held[action] &&
+      (action === 'confirm' || action === 'primaryAction') &&
+      event.target instanceof Element &&
+      event.target.closest('[data-native-activation] button:focus-visible')
+    )
+      return;
     event.preventDefault();
     this.held[action] = down;
     if (action === 'primaryAction') this.held.confirm = down;

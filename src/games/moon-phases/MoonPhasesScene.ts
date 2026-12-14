@@ -15,6 +15,7 @@ import {
   placeMoonPhase,
   type MoonPuzzle,
 } from './rules';
+import { spaceHeader, syncSpaceHeader } from '../../ui/SpaceHeader';
 import './style.css';
 
 const button = (action: string, label: string, extra = ''): string =>
@@ -38,12 +39,9 @@ export class MoonPhasesScene extends Phaser.Scene {
     this.hints = false;
     this.completionOpen = false;
     this.leaving = false;
-    this.menu = new ActionMenu(actions, 'moon-phases', 'Moon Phases Puzzle');
+    this.menu = new ActionMenu(actions, 'space-lab moon-phases', 'Moon Phases Puzzle');
     this.menu.setContent(`
-      <header class="moon-header">
-        <div><p class="moon-eyebrow">LITTLE GAMES / OUR NIGHT SKY</p><h1>Moon Phases Puzzle</h1></div>
-        <nav aria-label="Game controls">${button('mute', 'Sound on')}${button('library', 'Game Library')}</nav>
-      </header>
+      ${spaceHeader('Moon Phases Puzzle')}
       <div class="moon-layout">
         <aside class="moon-tray" aria-label="Moon piece tray">
           <h2>Find its place</h2>
@@ -77,7 +75,7 @@ export class MoonPhasesScene extends Phaser.Scene {
       </div>`);
     this.completionMenu = new ActionMenu(
       actions,
-      'moon-phases moon-completion-overlay',
+      'space-lab moon-phases moon-completion-overlay',
       'Puzzle complete',
     );
     this.completionMenu.root.hidden = true;
@@ -89,7 +87,7 @@ export class MoonPhasesScene extends Phaser.Scene {
       <section class="moon-complete">
         <p class="moon-eyebrow">A WHOLE MOON CYCLE</p><h2 id="moon-complete-title">You matched every phase!</h2>
         <p id="moon-complete-description">The Sun always lights half the Moon. As the Moon orbits Earth, we see different amounts of that bright half.</p>
-        <div class="moon-complete-actions">${button('dismiss', 'Back to puzzle')}${button('replay', 'Play again')}${button('library', 'Game Library')}</div>
+        <div class="moon-complete-actions">${button('dismiss', 'Back to puzzle')}${button('replay', 'Play again')}${button('library', 'Games')}</div>
       </section>`);
     this.adapter = new MapPlacementAdapter(this.menu.root, actions);
     this.refresh();
@@ -129,7 +127,10 @@ export class MoonPhasesScene extends Phaser.Scene {
     else if (id === 'mute') {
       preferences.toggleMute();
       if (preferences.current.muted) stopSpeaking();
-      this.refreshMute();
+      this.refreshOptions();
+    } else if (id === 'motion') {
+      preferences.toggleReducedMotion();
+      this.refreshOptions();
     } else if (id === 'hint') {
       this.hints = !this.hints;
       this.refreshBoard();
@@ -168,7 +169,7 @@ export class MoonPhasesScene extends Phaser.Scene {
       if (control) control.disabled = !phase;
     }
     this.refreshBoard();
-    this.refreshMute();
+    this.refreshOptions();
     this.menu.refreshButtons();
   }
 
@@ -217,11 +218,8 @@ export class MoonPhasesScene extends Phaser.Scene {
     this.menu.refreshButtons();
   }
 
-  private refreshMute(): void {
-    this.setText('[data-action="mute"]', preferences.current.muted ? 'Sound off' : 'Sound on');
-    this.menu.root
-      .querySelector('[data-action="mute"]')
-      ?.setAttribute('aria-pressed', String(preferences.current.muted));
+  private refreshOptions(): void {
+    syncSpaceHeader(this.menu.root, preferences.current);
   }
 
   private setText(selector: string, value: string): void {
