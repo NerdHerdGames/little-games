@@ -1,0 +1,195 @@
+.space-lab {
+  --space-sky: #091425;
+  --space-panel: #14253d;
+  --space-button: #1c314b;
+  --space-line: #344960;
+  --space-border: #526980;
+  --space-text: #f5f1e4;
+  --space-muted: #a3c2db;
+  --space-accent: #b4e8d2;
+  --space-ink: #10273b;
+  color: var(--space-text);
+  font-family: Arial, sans-serif;
+}
+.space-lab button {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--space-border);
+  border-radius: 12px;
+  color: var(--space-text);
+  background: var(--space-button);
+  font:
+    700 16px Arial,
+    sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.space-lab button:active:enabled {
+  filter: brightness(1.18);
+}
+.space-lab button:focus-visible {
+  outline: 4px solid var(--space-accent);
+  outline-offset: 3px;
+}
+.space-lab button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.space-lab .space-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--space-line);
+  background: var(--space-panel);
+  color: var(--space-text);
+}
+.space-eyebrow {
+  display: block;
+  font:
+    700 11px/1.5 Arial,
+    sans-serif;
+  letter-spacing: 1.5px;
+  color: var(--space-muted);
+}
+.space-lab .space-header h1 {
+  margin: 3px 0 0;
+  font-size: clamp(22px, 2.6vw, 35px);
+  letter-spacing: -0.8px;
+}
+.space-header nav {
+  display: flex;
+  gap: 8px;
+}
+.space-header button {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.space-readout {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  color: #d2e0ee;
+  font-size: 15px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.space-readout strong {
+  color: var(--space-accent);
+  font-size: 17px;
+}
+.space-readout :empty,
+.space-readout:not(:has(:not(:empty))) {
+  display: none;
+}
+.space-overlay {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+}
+#app:has(.space-overlay) {
+  background: #091425;
+}
+#app:has(.space-overlay) .touch-button {
+  border: 1px solid #526980;
+  border-radius: 12px;
+  background: rgb(28 49 75 / 94%);
+  color: #f5f1e4;
+  box-shadow: none;
+}
+#app:has(.space-overlay) .touch-button.active {
+  background: #b4e8d2;
+  color: #10273b;
+}
+@media (max-width: 1050px), (max-height: 690px) {
+  .space-lab .space-header {
+    padding: 6px 16px;
+    gap: 12px;
+  }
+  .space-header button {
+    padding: 8px;
+  }
+  .space-readout {
+    font-size: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .space-lab .space-header {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 5px 12px;
+  }
+  .space-readout {
+    order: 1;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+  .space-readout strong {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .space-header nav {
+    gap: 5px;
+  }
+}
+@media (max-width: 670px) {
+  .space-lab .space-header {
+    justify-content: center;
+    text-align: center;
+  }
+  .space-header nav {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .space-header button {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .space-eyebrow {
+    display: none;
+  }
+  .space-readout {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+}
+@media (orientation: portrait) {
+  .space-lab .space-header {
+    padding-top: 48px;
+  }
+}
+
+#app:has(.space-overlay) .dpad {
+  width: 204px;
+  height: 136px;
+  left: 10px;
+  bottom: 10px;
+}
+#app:has(.space-overlay) .dpad button {
+  width: 64px;
+  height: 64px;
+  min-width: 64px;
+  min-height: 64px;
+  font-size: 16px;
+}
+#app:has(.space-overlay) .dpad :is(.up, .down) {
+  left: 70px;
+}
+#app:has(.space-overlay) .action-button {
+  width: 76px;
+  height: 76px;
+  right: 12px;
+  bottom: 10px;
+  font-size: 19px;
+}
+.space-lab .space-header [data-action='tool'][aria-pressed='true'] {
+  background: var(--space-accent);
+  color: var(--space-ink);
+  text-decoration: underline;
+}

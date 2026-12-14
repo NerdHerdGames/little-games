@@ -8,7 +8,7 @@ import {
   reachErisCheckpoint,
   type ErisJourneyState,
 } from '../games/eris/rules';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, addSpaceLoop } from '../ui/SpaceScene';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 
 const CHECKPOINTS = [
@@ -33,6 +33,7 @@ export class ErisMissionScene extends Phaser.Scene {
   private message!: Phaser.GameObjects.Text;
   private furthestX: number = BOUNDS.left;
   private paused = false;
+  private pauseButton!: HTMLButtonElement;
   private finishing = false;
   private pausePanel: Phaser.GameObjects.Container | undefined;
 
@@ -50,7 +51,6 @@ export class ErisMissionScene extends Phaser.Scene {
     this.furthestX = BOUNDS.left;
     this.paused = false;
     this.finishing = false;
-    this.cameras.main.setBackgroundColor('#071322');
     for (let index = 0; index < 38; index += 1)
       this.add.circle(
         30 + ((index * 239) % 1210),
@@ -58,17 +58,11 @@ export class ErisMissionScene extends Phaser.Scene {
         2 + (index % 3),
         0xd7e8ff,
       );
-    this.add.text(35, 28, 'Journey to Eris', {
-      fontFamily: 'Arial',
-      fontSize: '40px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
+    const header = addSpaceHeader(this, 'Journey to Eris', {
+      instruction: 'Guide the probe through all five glowing rings.',
+      tool: { label: 'Pause', activate: () => this.togglePause() },
     });
-    this.add.text(35, 76, 'Guide the probe through all five glowing rings.', {
-      fontFamily: 'Arial',
-      fontSize: '21px',
-      color: '#d7e8ff',
-    });
+    this.pauseButton = header.tool!;
     this.add
       .text(640, 112, 'Visual distances and sizes are not to scale.', {
         fontFamily: 'Arial',
@@ -76,10 +70,9 @@ export class ErisMissionScene extends Phaser.Scene {
         color: '#aebfd1',
       })
       .setOrigin(0.5);
-    addButton(this, 1120, 55, 'Pause', () => this.togglePause(), 210);
     this.sun = createPlanetArt(this, 'sun', 95, 360, { maxWidth: 140, maxHeight: 140 });
     this.add
-      .text(95, 445, 'Sun', { fontFamily: 'Arial', fontSize: '20px', color: '#fff4c2' })
+      .text(95, 445, 'Sun', { fontFamily: 'Arial', fontSize: '20px', color: '#b4e8d2' })
       .setOrigin(0.5);
     CHECKPOINTS.forEach(([x, y], index) => {
       const ring = this.add
@@ -90,19 +83,17 @@ export class ErisMissionScene extends Phaser.Scene {
         .text(x, y, String(index + 1), {
           fontFamily: 'Arial',
           fontSize: '27px',
-          color: '#ffffff',
+          color: '#f5f1e4',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
-      if (!preferences.current.reducedMotion)
-        this.tweens.add({
-          targets: ring,
-          alpha: 0.55,
-          scale: 1.08,
-          duration: 900,
-          yoyo: true,
-          repeat: -1,
-        });
+      addSpaceLoop(this, {
+        targets: ring,
+        alpha: 0.55,
+        scale: 1.08,
+        duration: 900,
+        yoyo: true,
+      });
       this.rings.push(ring);
     });
     for (const [x, y, radius] of ICE_OBJECTS) {
@@ -125,7 +116,7 @@ export class ErisMissionScene extends Phaser.Scene {
       .text(640, 665, '', {
         fontFamily: 'Arial',
         fontSize: '26px',
-        color: '#ffffff',
+        color: '#f5f1e4',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
@@ -133,7 +124,7 @@ export class ErisMissionScene extends Phaser.Scene {
       .text(1000, 665, 'You can always circle back.', {
         fontFamily: 'Arial',
         fontSize: '20px',
-        color: '#d7e8ff',
+        color: '#d2e0ee',
       })
       .setOrigin(0.5);
     this.refreshProgress();
@@ -217,8 +208,8 @@ export class ErisMissionScene extends Phaser.Scene {
       .text(800, 345, 'You arrived at Eris!', {
         fontFamily: 'Arial',
         fontSize: '42px',
-        color: '#17324d',
-        backgroundColor: '#fff4c2',
+        color: '#10273b',
+        backgroundColor: '#b4e8d2',
         padding: { x: 24, y: 18 },
         fontStyle: 'bold',
       })
@@ -231,6 +222,7 @@ export class ErisMissionScene extends Phaser.Scene {
 
   private togglePause(): void {
     this.paused = !this.paused;
+    this.pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
     if (!this.paused) {
       this.pausePanel?.destroy();
       this.pausePanel = undefined;
@@ -241,12 +233,12 @@ export class ErisMissionScene extends Phaser.Scene {
       .text(640, 220, 'Paused', {
         fontFamily: 'Arial',
         fontSize: '54px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
-    const resume = addButton(this, 640, 350, 'Keep Traveling', () => this.togglePause(), 360);
-    const leave = addButton(
+    const resume = addSpaceButton(this, 640, 350, 'Keep Traveling', () => this.togglePause(), 360);
+    const leave = addSpaceButton(
       this,
       640,
       460,

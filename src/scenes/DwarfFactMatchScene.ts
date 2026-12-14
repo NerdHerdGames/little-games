@@ -10,7 +10,7 @@ import {
   type DwarfFactMatchState,
   type DwarfId,
 } from '../games/dwarf-fact-match/rules';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, spacePanel } from '../ui/SpaceScene';
 import { enableDragPlacement } from '../ui/DragPlacement';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 import { enableTapSelection } from '../ui/TapSelection';
@@ -36,7 +36,7 @@ export class DwarfFactMatchScene extends Phaser.Scene {
   private choices: DwarfChoice[] = [];
   private factText!: Phaser.GameObjects.Text;
   private feedbackText!: Phaser.GameObjects.Text;
-  private starText!: Phaser.GameObjects.Text;
+  private starText!: Element;
   private cleanupFactTap: (() => void) | undefined;
   private locked = false;
 
@@ -52,42 +52,18 @@ export class DwarfFactMatchScene extends Phaser.Scene {
     this.match = createDwarfFactMatch();
     this.choices = [];
     this.locked = false;
-    this.cameras.main.setBackgroundColor('#10243d');
-    this.add.text(25, 18, 'Dwarf Planet Fact Match', {
-      fontFamily: 'Arial',
-      fontSize: '38px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
-    });
-    this.add.text(
-      25,
-      63,
-      'Drag the matching little world into the slot. Tap the fact to hear it again.',
-      {
-        fontFamily: 'Arial',
-        fontSize: '20px',
-        color: '#d7e8ff',
-      },
-    );
-    this.starText = this.add
-      .text(760, 46, '', {
-        fontFamily: 'Arial',
-        fontSize: '25px',
-        color: '#fff4c2',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    addButton(this, 1135, 48, 'Game Library', () => this.scene.start('GameHub'), 240);
-
+    this.starText = addSpaceHeader(this, 'Dwarf Planet Fact Match', {
+      instruction: 'Drag a world to the slot. Tap the fact to hear it again.',
+    }).score;
     DWARF_IDS.forEach((id, index) => {
       const x = 240 + index * 200;
-      const y = 150;
+      const y = 157;
       const display = this.createDwarf(id, x, y).setDepth(10);
       const label = this.add
-        .text(x, 215, NAMES[id], {
+        .text(x, 222, NAMES[id], {
           fontFamily: 'Arial',
           fontSize: '19px',
-          color: '#ffffff',
+          color: '#f5f1e4',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
@@ -103,13 +79,13 @@ export class DwarfFactMatchScene extends Phaser.Scene {
       stopSpeaking();
     });
 
-    this.add.rectangle(640, 470, 1040, 410, 0xfffbec).setStrokeStyle(8, 0x7fa5c7);
-    this.add.circle(SLOT.x, SLOT.y, SLOT.radius, 0xe7f0f4).setStrokeStyle(8, 0x17324d).setDepth(2);
+    spacePanel(this, 640, 470, 1040, 410);
+    this.add.circle(SLOT.x, SLOT.y, SLOT.radius, 0x091425).setStrokeStyle(2, 0xb4e8d2);
     this.add
       .text(SLOT.x, SLOT.y, 'DWARF\nPLANET SLOT', {
         fontFamily: 'Arial',
         fontSize: '18px',
-        color: '#46627a',
+        color: '#b4e8d2',
         fontStyle: 'bold',
         align: 'center',
       })
@@ -118,7 +94,7 @@ export class DwarfFactMatchScene extends Phaser.Scene {
       .text(640, 510, this.match.current?.text ?? '', {
         fontFamily: 'Arial',
         fontSize: '32px',
-        color: '#17324d',
+        color: '#f5f1e4',
         fontStyle: 'bold',
         align: 'center',
         wordWrap: { width: 850 },
@@ -133,7 +109,7 @@ export class DwarfFactMatchScene extends Phaser.Scene {
       .text(640, 610, '', {
         fontFamily: 'Arial',
         fontSize: '23px',
-        color: '#365c70',
+        color: '#b4e8d2',
         fontStyle: 'bold',
         align: 'center',
         wordWrap: { width: 850 },
@@ -169,7 +145,7 @@ export class DwarfFactMatchScene extends Phaser.Scene {
     choice.matched = true;
     choice.cleanupDrag();
     choice.display.setPosition(SLOT.x, SLOT.y).setDepth(15);
-    choice.label.setText(`★ ${NAMES[id]}`).setColor('#fff4c2');
+    choice.label.setText(`★ ${NAMES[id]}`).setColor('#b4e8d2');
     this.feedbackText.setText('That matches! You earned a star.');
     playPlacementTone(preferences.current.muted);
     speak(NAMES[id], preferences.current.muted);
@@ -195,33 +171,24 @@ export class DwarfFactMatchScene extends Phaser.Scene {
     if (fact) speak(fact, preferences.current.muted);
   }
   private refreshStars(): void {
-    this.starText.setText(
-      `Stars: ${'★'.repeat(this.match.stars)}${'○'.repeat(5 - this.match.stars)}`,
-    );
+    this.starText.textContent = `Stars: ${'★'.repeat(this.match.stars)}${'○'.repeat(5 - this.match.stars)}`;
   }
 
   private completeGame(): void {
     const shade = this.add.rectangle(0, 0, 1280, 720, 0x0d1b2a, 0.88).setOrigin(0);
-    const panel = this.add.rectangle(640, 350, 760, 430, 0xfffbec).setStrokeStyle(8, 0xffd65a);
+    const panel = spacePanel(this, 640, 350, 760, 430);
     const title = this.add
       .text(640, 245, 'Five stars! You matched every little world!', {
         fontFamily: 'Arial',
         fontSize: '40px',
-        color: '#17324d',
+        color: '#f5f1e4',
         fontStyle: 'bold',
         align: 'center',
         wordWrap: { width: 650 },
       })
       .setOrigin(0.5);
-    const replay = addButton(this, 500, 440, 'Play Again', () => this.scene.restart(), 250);
-    const library = addButton(
-      this,
-      790,
-      440,
-      'Game Library',
-      () => this.scene.start('GameHub'),
-      250,
-    );
+    const replay = addSpaceButton(this, 500, 440, 'Play Again', () => this.scene.restart(), 250);
+    const library = addSpaceButton(this, 790, 440, 'Games', () => this.scene.start('GameHub'), 250);
     this.add.container(0, 0, [shade, panel, title, replay, library]).setDepth(100);
   }
 

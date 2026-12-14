@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { goToScene } from '../core/SceneTransitions';
-import { actions, preferences } from '../core/services';
+import { actions } from '../core/services';
 import { PLAY_BOUNDS } from '../config/settings';
 import {
   collectStar,
   createStarCollector,
   type StarCollectorState,
 } from '../games/star-collector/rules';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, spacePanel, addSpaceLoop } from '../ui/SpaceScene';
 
 const STAR_POSITIONS = [
   [260, 235],
@@ -21,7 +21,7 @@ export class StarCollectorScene extends Phaser.Scene {
   private state: StarCollectorState = createStarCollector();
   private player!: Phaser.GameObjects.Container;
   private stars: Phaser.GameObjects.Star[] = [];
-  private progressText!: Phaser.GameObjects.Text;
+  private progressText!: Element;
   private finished = false;
   constructor() {
     super('StarCollector');
@@ -31,39 +31,23 @@ export class StarCollectorScene extends Phaser.Scene {
     this.state = createStarCollector();
     this.stars = [];
     this.finished = false;
-    this.cameras.main.setBackgroundColor('#dff6ff');
-    this.add.rectangle(640, 365, 1100, 485, 0xf0fbdc).setStrokeStyle(7, 0x3c807d);
-    this.add.text(45, 42, 'Star Collector', {
-      fontFamily: 'Arial',
-      fontSize: '44px',
-      color: '#17324d',
-      fontStyle: 'bold',
-    });
-    this.progressText = this.add
-      .text(640, 60, 'Stars: ○ ○ ○ ○ ○', {
-        fontFamily: 'Arial',
-        fontSize: '31px',
-        color: '#17324d',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    addButton(this, 1120, 58, 'Game Library', () => goToScene(this, 'GameHub'), 240);
+    this.progressText = addSpaceHeader(this, 'Star Collector', { score: 'Stars: ○ ○ ○ ○ ○' }).score;
+    spacePanel(this, 640, 365, 1100, 485);
     for (const [x, y] of STAR_POSITIONS) {
       const star = this.add.star(x, y, 5, 20, 43, 0xffd65a).setStrokeStyle(4, 0x8a5b00);
-      if (!preferences.current.reducedMotion)
-        this.tweens.add({ targets: star, scale: 1.12, duration: 750, yoyo: true, repeat: -1 });
+      addSpaceLoop(this, { targets: star, scale: 1.12, duration: 750, yoyo: true });
       this.stars.push(star);
     }
     const body = this.add.circle(0, 0, 36, 0x5c78d4).setStrokeStyle(4, 0x17324d);
     const face = this.add
-      .text(0, -2, '☺', { fontFamily: 'Arial', fontSize: '43px', color: '#ffffff' })
+      .text(0, -2, '☺', { fontFamily: 'Arial', fontSize: '43px', color: '#f5f1e4' })
       .setOrigin(0.5);
     this.player = this.add.container(640, 370, [body, face]);
     this.add
       .text(640, 675, 'Use the big arrows to collect every star.', {
         fontFamily: 'Arial',
         fontSize: '24px',
-        color: '#17324d',
+        color: '#f5f1e4',
       })
       .setOrigin(0.5);
   }
@@ -99,21 +83,19 @@ export class StarCollectorScene extends Phaser.Scene {
   private collect(star: Phaser.GameObjects.Star): void {
     star.setVisible(false);
     this.state = collectStar(this.state);
-    this.progressText.setText(
-      `Stars: ${'★'.repeat(this.state.collected)}${'○'.repeat(this.state.total - this.state.collected)}`,
-    );
+    this.progressText.textContent = `Stars: ${'★'.repeat(this.state.collected)}${'○'.repeat(this.state.total - this.state.collected)}`;
     if (this.state.complete) this.showSuccess();
   }
 
   private showSuccess(): void {
     this.finished = true;
     this.add.rectangle(0, 0, 1280, 720, 0x17324d, 0.82).setOrigin(0).setDepth(20);
-    this.add.rectangle(640, 355, 720, 430, 0xfff8e7).setStrokeStyle(7, 0xffd65a).setDepth(21);
+    spacePanel(this, 640, 355, 720, 430).setDepth(21);
     this.add
       .text(640, 245, 'You found all five stars!', {
         fontFamily: 'Arial',
         fontSize: '48px',
-        color: '#17324d',
+        color: '#f5f1e4',
         fontStyle: 'bold',
       })
       .setOrigin(0.5)
@@ -122,11 +104,11 @@ export class StarCollectorScene extends Phaser.Scene {
       .text(640, 315, 'Wonderful exploring!', {
         fontFamily: 'Arial',
         fontSize: '30px',
-        color: '#46627a',
+        color: '#b4e8d2',
       })
       .setOrigin(0.5)
       .setDepth(22);
-    addButton(this, 505, 440, 'Play Again', () => this.scene.restart(), 260).setDepth(22);
-    addButton(this, 795, 440, 'Game Library', () => goToScene(this, 'GameHub'), 260).setDepth(22);
+    addSpaceButton(this, 505, 440, 'Play Again', () => this.scene.restart(), 260).setDepth(22);
+    addSpaceButton(this, 795, 440, 'Games', () => goToScene(this, 'GameHub'), 260).setDepth(22);
   }
 }

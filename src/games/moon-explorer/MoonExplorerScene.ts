@@ -26,6 +26,7 @@ import {
   systemFact,
   type MoonSystem,
 } from './systems';
+import { spaceHeader, syncSpaceHeader } from '../../ui/SpaceHeader';
 import './style.css';
 
 const escapeHtml = (text: string): string =>
@@ -58,7 +59,7 @@ export class MoonExplorerScene extends Phaser.Scene {
 
   create(): void {
     this.leaving = false;
-    this.menu = new ActionMenu(actions, 'earth-moon-explorer', 'Moon Explorer');
+    this.menu = new ActionMenu(actions, 'space-lab earth-moon-explorer', 'Moon Explorer');
     this.showPicker();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.closeView();
@@ -101,7 +102,7 @@ export class MoonExplorerScene extends Phaser.Scene {
   }
 
   private header(): string {
-    return `<header class="earth-moon-header"><div><span class="earth-moon-eyebrow">LITTLE GAMES / SPACE LAB</span><h1>Moon Explorer</h1></div><nav aria-label="Game options">${this.mode === 'view' ? button('worlds', 'Worlds') : ''}${button('mute', 'Sound on')}${button('motion', 'Gentle motion')}${button('library', 'Games')}</nav></header>`;
+    return spaceHeader('Moon Explorer', this.mode === 'view' ? button('worlds', 'Worlds') : '');
   }
 
   private showPicker(): void {
@@ -212,11 +213,7 @@ export class MoonExplorerScene extends Phaser.Scene {
   }
 
   private refreshUi(): void {
-    this.setText('[data-action="mute"]', preferences.current.muted ? 'Sound off' : 'Sound on');
-    this.setText(
-      '[data-action="motion"]',
-      preferences.current.reducedMotion ? 'Still view' : 'Gentle motion',
-    );
+    syncSpaceHeader(this.menu.root, preferences.current);
     if (this.mode !== 'view') return;
     const moon = selectedMoon(this.system, this.state);
     const title =

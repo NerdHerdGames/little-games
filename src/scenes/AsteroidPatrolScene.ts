@@ -11,7 +11,7 @@ import {
   type AsteroidPatrolState,
   type PatrolUpgrade,
 } from '../games/asteroid-patrol/rules';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, spacePanel } from '../ui/SpaceScene';
 import { MenuFocus } from '../ui/MenuFocus';
 
 const ARENA = { left: 24, right: 1256, top: 105, bottom: 696 } as const;
@@ -44,16 +44,17 @@ export class AsteroidPatrolScene extends Phaser.Scene {
   private satellite!: Phaser.GameObjects.Arc;
   private asteroids: PatrolAsteroid[] = [];
   private projectiles: PatrolProjectile[] = [];
-  private progressText!: Phaser.GameObjects.Text;
-  private statusText!: Phaser.GameObjects.Text;
+  private progressText!: Element;
+  private statusText!: Element;
   private lastShotAt = 0;
   private shieldUntil = 0;
   private paused = false;
+  private pauseButton!: HTMLButtonElement;
   private pausePanel: Phaser.GameObjects.Container | undefined;
-  private pauseButtons: Phaser.GameObjects.Container[] = [];
+  private pauseButtons: ReturnType<typeof addSpaceButton>[] = [];
   private pauseFocus = new MenuFocus(2);
   private upgradePanel: Phaser.GameObjects.Container | undefined;
-  private upgradeButtons: Phaser.GameObjects.Container[] = [];
+  private upgradeButtons: ReturnType<typeof addSpaceButton>[] = [];
   private upgradeFocus = new MenuFocus(PATROL_UPGRADES.length);
 
   constructor() {
@@ -67,37 +68,13 @@ export class AsteroidPatrolScene extends Phaser.Scene {
     this.paused = false;
     this.lastShotAt = 0;
     this.shieldUntil = 0;
-    this.cameras.main.setBackgroundColor('#071322');
     this.createBackdrop();
-    this.add.text(20, 16, 'Asteroid Patrol', {
-      fontFamily: 'Arial',
-      fontSize: '38px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
+    const header = addSpaceHeader(this, 'Asteroid Patrol', {
+      tool: { label: 'Pause', activate: () => (this.paused ? this.hidePause() : this.showPause()) },
     });
-    this.add.text(20, 59, 'Move the ship. Friendly beams fire automatically.', {
-      fontFamily: 'Arial',
-      fontSize: '18px',
-      color: '#d7e8ff',
-    });
-    this.progressText = this.add
-      .text(640, 28, '', {
-        fontFamily: 'Arial',
-        fontSize: '22px',
-        color: '#ffffff',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    this.statusText = this.add
-      .text(640, 66, 'Clear the nearby space rocks!', {
-        fontFamily: 'Arial',
-        fontSize: '18px',
-        color: '#bdefff',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    addButton(this, 900, 48, 'Pause', () => this.showPause(), 160);
-    addButton(this, 1145, 48, 'Game Library', () => this.returnToLibrary(), 220);
+    this.pauseButton = header.tool!;
+    this.progressText = header.score;
+    this.statusText = header.instruction;
     this.createShip();
     this.spawnWave();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearMovingObjects());
@@ -133,9 +110,9 @@ export class AsteroidPatrolScene extends Phaser.Scene {
         (ARENA.top + ARENA.bottom) / 2,
         ARENA.right - ARENA.left,
         ARENA.bottom - ARENA.top,
-        0x091b31,
+        0x091425,
       )
-      .setStrokeStyle(5, 0x4c82a8);
+      .setStrokeStyle(1, 0x526980);
     for (let index = 0; index < 75; index += 1) {
       const x = ARENA.left + 12 + ((index * 197) % (ARENA.right - ARENA.left - 24));
       const y = ARENA.top + 12 + ((index * 113) % (ARENA.bottom - ARENA.top - 24));
@@ -213,7 +190,7 @@ export class AsteroidPatrolScene extends Phaser.Scene {
       });
     }
     this.refreshProgress();
-    this.statusText.setText(`Wave ${this.state.wave}: gently clear the space rocks.`);
+    this.statusText.textContent = 'Move the ship. Beams fire automatically.';
   }
 
   private updateAsteroids(time: number, delta: number): void {
@@ -236,7 +213,7 @@ export class AsteroidPatrolScene extends Phaser.Scene {
       );
       if (distance > asteroid.radius + 31 || time < this.shieldUntil) continue;
       this.shieldUntil = time + 1400;
-      this.statusText.setText('Shield bounce! Keep exploring safely.');
+      this.statusText.textContent = 'Shield bounce! Keep exploring safely.';
       const pushAngle = Phaser.Math.Angle.Between(
         asteroid.display.x,
         asteroid.display.y,
@@ -365,12 +342,12 @@ export class AsteroidPatrolScene extends Phaser.Scene {
   private showUpgradeChoices(): void {
     this.upgradeFocus = new MenuFocus(PATROL_UPGRADES.length);
     const shade = this.add.rectangle(640, 360, 1280, 720, 0x071322, 0.88).setInteractive();
-    const panel = this.add.rectangle(640, 375, 720, 540, 0xf7fbff).setStrokeStyle(7, 0x58a6c7);
+    const panel = spacePanel(this, 640, 375, 720, 540);
     const title = this.add
       .text(640, 145, `Wave ${this.state.wave} cleared!`, {
         fontFamily: 'Arial',
         fontSize: '38px',
-        color: '#17324d',
+        color: '#f5f1e4',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
@@ -378,12 +355,12 @@ export class AsteroidPatrolScene extends Phaser.Scene {
       .text(640, 195, 'Choose one friendly ship upgrade.', {
         fontFamily: 'Arial',
         fontSize: '22px',
-        color: '#365c70',
+        color: '#b4e8d2',
       })
       .setOrigin(0.5);
     this.upgradeButtons = PATROL_UPGRADES.map((upgrade, index) => {
       const copy = UPGRADE_LABELS[upgrade];
-      return addButton(
+      return addSpaceButton(
         this,
         640,
         285 + index * 115,
@@ -415,7 +392,7 @@ export class AsteroidPatrolScene extends Phaser.Scene {
 
   private refreshUpgradeFocus(): void {
     this.upgradeButtons.forEach((button, index) =>
-      button.setScale(index === this.upgradeFocus.current ? 1.04 : 1),
+      button.setSelected(index === this.upgradeFocus.current),
     );
   }
 
@@ -432,20 +409,21 @@ export class AsteroidPatrolScene extends Phaser.Scene {
   private showPause(): void {
     if (this.paused || this.state.complete || this.state.awaitingUpgrade) return;
     this.paused = true;
+    this.pauseButton.textContent = 'Resume';
     this.pauseFocus = new MenuFocus(2);
     const shade = this.add.rectangle(640, 360, 1280, 720, 0x071322, 0.82).setInteractive();
-    const panel = this.add.rectangle(640, 360, 620, 380, 0xf7fbff).setStrokeStyle(7, 0x58a6c7);
+    const panel = spacePanel(this, 640, 360, 620, 380);
     const title = this.add
       .text(640, 245, 'Patrol paused', {
         fontFamily: 'Arial',
         fontSize: '42px',
-        color: '#17324d',
+        color: '#f5f1e4',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
     this.pauseButtons = [
-      addButton(this, 640, 350, 'Keep Patrolling', () => this.hidePause(), 420),
-      addButton(this, 640, 455, 'Game Library', () => this.returnToLibrary(), 420),
+      addSpaceButton(this, 640, 350, 'Keep Patrolling', () => this.hidePause(), 420),
+      addSpaceButton(this, 640, 455, 'Games', () => this.returnToLibrary(), 420),
     ];
     this.pausePanel = this.add
       .container(0, 0, [shade, panel, title, ...this.pauseButtons])
@@ -471,11 +449,12 @@ export class AsteroidPatrolScene extends Phaser.Scene {
 
   private refreshPauseFocus(): void {
     this.pauseButtons.forEach((button, index) =>
-      button.setScale(index === this.pauseFocus.current ? 1.04 : 1),
+      button.setSelected(index === this.pauseFocus.current),
     );
   }
 
   private hidePause(): void {
+    this.pauseButton.textContent = 'Pause';
     this.paused = false;
     this.pausePanel?.destroy();
     this.pausePanel = undefined;
@@ -485,12 +464,12 @@ export class AsteroidPatrolScene extends Phaser.Scene {
   private showCompletion(): void {
     this.clearMovingObjects();
     const shade = this.add.rectangle(640, 360, 1280, 720, 0x071322, 0.82).setInteractive();
-    const panel = this.add.rectangle(640, 365, 760, 440, 0xf7fbff).setStrokeStyle(8, 0x58a6c7);
+    const panel = spacePanel(this, 640, 365, 760, 440);
     const title = this.add
       .text(640, 250, 'Space is sparkling clear!', {
         fontFamily: 'Arial',
         fontSize: '44px',
-        color: '#17324d',
+        color: '#f5f1e4',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
@@ -498,22 +477,20 @@ export class AsteroidPatrolScene extends Phaser.Scene {
       .text(640, 320, 'Wonderful flying! Your shield kept every bump safe.', {
         fontFamily: 'Arial',
         fontSize: '24px',
-        color: '#365c70',
+        color: '#b4e8d2',
         align: 'center',
         wordWrap: { width: 650 },
       })
       .setOrigin(0.5);
-    const replay = addButton(this, 500, 455, 'Patrol Again', () => this.scene.restart(), 250);
-    const library = addButton(this, 790, 455, 'Game Library', () => this.returnToLibrary(), 250);
+    const replay = addSpaceButton(this, 500, 455, 'Patrol Again', () => this.scene.restart(), 250);
+    const library = addSpaceButton(this, 790, 455, 'Games', () => this.returnToLibrary(), 250);
     this.add.container(0, 0, [shade, panel, title, message, replay, library]).setDepth(150);
     if (!preferences.current.reducedMotion)
       this.tweens.add({ targets: title, scale: 1.04, duration: 650, yoyo: true, repeat: 1 });
   }
 
   private refreshProgress(): void {
-    this.progressText.setText(
-      `Wave ${this.state.wave} of ${TOTAL_PATROL_WAVES} • Rocks cleared: ${this.state.clearedInWave} of ${asteroidTargetForWave(this.state.wave)}`,
-    );
+    this.progressText.textContent = `Wave ${this.state.wave} of ${TOTAL_PATROL_WAVES} • Rocks cleared: ${this.state.clearedInWave} of ${asteroidTargetForWave(this.state.wave)}`;
   }
 
   private removeProjectile(index: number): void {

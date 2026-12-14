@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { PLANETS } from '../data/planets';
 import { actions, progress } from '../core/services';
 import { goToScene } from '../core/SceneTransitions';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton } from '../ui/SpaceScene';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 
 export class BadgeCollectionScene extends Phaser.Scene {
@@ -20,25 +20,17 @@ export class BadgeCollectionScene extends Phaser.Scene {
     this.destination = data.fromMission ? 'PlanetSelect' : 'MainMenu';
     const allUnlocked = progress.areAllUnlocked();
     if (allUnlocked) this.destination = 'FreeExplore';
-    this.cameras.main.setBackgroundColor('#10273d');
-    this.add
-      .text(640, 65, 'Badge Collection', {
-        fontFamily: 'Arial',
-        fontSize: '52px',
-        color: '#fff4c2',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
+    addSpaceHeader(this, 'Badge Collection');
     this.add
       .text(
         640,
-        120,
+        158,
         allUnlocked
           ? 'Complete collection — you explored every little world!'
           : data.fromMission
             ? 'A new badge unlocked! Great exploring!'
             : 'Each mission can unlock one planet badge.',
-        { fontFamily: 'Arial', fontSize: '25px', color: '#d7e8ff' },
+        { fontFamily: 'Arial', fontSize: '25px', color: '#d2e0ee' },
       )
       .setOrigin(0.5);
     PLANETS.forEach((planet, index) => {
@@ -50,14 +42,14 @@ export class BadgeCollectionScene extends Phaser.Scene {
         .text(x, 325, unlocked ? '★' : '🔒', {
           fontFamily: 'Arial',
           fontSize: '55px',
-          color: '#ffffff',
+          color: '#f5f1e4',
         })
         .setOrigin(0.5);
       this.add
         .text(x, 440, planet.name, {
           fontFamily: 'Arial',
           fontSize: '27px',
-          color: '#ffffff',
+          color: '#f5f1e4',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
@@ -65,11 +57,11 @@ export class BadgeCollectionScene extends Phaser.Scene {
         .text(x, 478, unlocked ? 'Unlocked' : 'Locked', {
           fontFamily: 'Arial',
           fontSize: '20px',
-          color: unlocked ? '#fff4c2' : '#d7e8ff',
+          color: unlocked ? '#b4e8d2' : '#d2e0ee',
         })
         .setOrigin(0.5);
     });
-    addButton(
+    addSpaceButton(
       this,
       640,
       625,

@@ -18,6 +18,7 @@ import {
   type ExplorerState,
 } from './rules';
 import { SolarSystemPictureView } from './SolarSystemPictureView';
+import { spaceHeader, syncSpaceHeader } from '../../ui/SpaceHeader';
 import './style.css';
 
 const button = (action: string, label: string, className = ''): string =>
@@ -49,12 +50,13 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
     this.dirty = true;
     this.view = undefined;
     this.generation += 1;
-    this.menu = new ActionMenu(actions, 'solar-orbit-explorer', 'Sun and Planet Explorer');
+    this.menu = new ActionMenu(
+      actions,
+      'space-lab solar-orbit-explorer',
+      'Sun and Planet Explorer',
+    );
     this.menu.setContent(`
-      <header class="solar-orbit-header">
-        <div><span class="solar-orbit-eyebrow">LITTLE GAMES / SPACE LAB</span><h1>Sun &amp; Planet Explorer</h1></div>
-        <nav aria-label="Game options">${button('mute', 'Sound on')}${button('motion', 'Gentle motion')}${button('library', 'Games')}</nav>
-      </header>
+      ${spaceHeader('Sun &amp; Planet Explorer')}
       <div class="solar-orbit-layout">
         <div class="solar-orbit-stage">
           <div data-view class="solar-orbit-view"></div>
@@ -182,11 +184,7 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
           ? 'Our bright star'
           : (PLANETS.find((planet) => planet.id === this.state.target)?.name ?? 'Our solar system'),
     );
-    this.setText('[data-action="mute"]', preferences.current.muted ? 'Sound off' : 'Sound on');
-    this.setText(
-      '[data-action="motion"]',
-      preferences.current.reducedMotion ? 'Still view' : 'Gentle motion',
-    );
+    syncSpaceHeader(this.menu.root, preferences.current);
     this.setText(
       '[data-action="play"]',
       preferences.current.reducedMotion

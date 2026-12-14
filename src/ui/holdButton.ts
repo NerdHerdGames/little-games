@@ -9,16 +9,21 @@ export const addHoldButton = (
   onComplete: () => void,
   width = 430,
 ): Phaser.GameObjects.Container => {
-  const background = scene.add.rectangle(0, 0, width, 82, 0xf4ddd8).setStrokeStyle(4, 0x7a3030);
+  const background = scene.add
+    .graphics()
+    .fillStyle(0x1c314b)
+    .fillRoundedRect(-width / 2, -41, width, 82, 12)
+    .lineStyle(2, 0xf3ae9c)
+    .strokeRoundedRect(-width / 2, -41, width, 82, 12);
   const fill = scene.add
-    .rectangle(-width / 2 + 4, 0, width - 8, 74, 0xeaa29a, 0.75)
+    .rectangle(-width / 2 + 4, 0, width - 8, 74, 0x813e42, 0.95)
     .setOrigin(0, 0.5)
     .setScale(0, 1);
   const text = scene.add
     .text(0, 0, label, {
       fontFamily: 'Arial',
-      fontSize: '26px',
-      color: '#6a2020',
+      fontSize: '20px',
+      color: '#ffe2d9',
       fontStyle: 'bold',
     })
     .setOrigin(0.5);

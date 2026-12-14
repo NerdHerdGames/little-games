@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { actions, preferences } from '../core/services';
 import { goToScene } from '../core/SceneTransitions';
 import { PLANETS } from '../data/planets';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton } from '../ui/SpaceScene';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 
 export class AllWorldsCelebrationScene extends Phaser.Scene {
@@ -16,20 +16,20 @@ export class AllWorldsCelebrationScene extends Phaser.Scene {
     );
   }
   create(): void {
-    this.cameras.main.setBackgroundColor('#10243d');
+    addSpaceHeader(this, 'Dwarf Planet Explorer');
     this.add
-      .text(640, 95, 'You explored five little worlds!', {
+      .text(640, 145, 'You explored five little worlds!', {
         fontFamily: 'Arial',
         fontSize: '52px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
     this.add
-      .text(640, 155, 'Every dwarf-planet badge is unlocked.', {
+      .text(640, 205, 'Every dwarf-planet badge is unlocked.', {
         fontFamily: 'Arial',
         fontSize: '27px',
-        color: '#d7e8ff',
+        color: '#d2e0ee',
       })
       .setOrigin(0.5);
     PLANETS.forEach((planet, index) => {
@@ -42,7 +42,7 @@ export class AllWorldsCelebrationScene extends Phaser.Scene {
         .text(x, 410, planet.name, {
           fontFamily: 'Arial',
           fontSize: '25px',
-          color: '#ffffff',
+          color: '#f5f1e4',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
@@ -56,9 +56,16 @@ export class AllWorldsCelebrationScene extends Phaser.Scene {
           ease: 'Sine.easeInOut',
         });
     });
-    addButton(this, 285, 570, 'Badge Collection', () => goToScene(this, 'BadgeCollection'), 330);
-    addButton(this, 640, 570, 'Play Again', () => goToScene(this, 'PlanetSelect'), 280);
-    addButton(this, 1000, 570, 'Free Explore', () => goToScene(this, 'FreeExplore'), 300);
+    addSpaceButton(
+      this,
+      285,
+      570,
+      'Badge Collection',
+      () => goToScene(this, 'BadgeCollection'),
+      330,
+    );
+    addSpaceButton(this, 640, 570, 'Play Again', () => goToScene(this, 'PlanetSelect'), 280);
+    addSpaceButton(this, 1000, 570, 'Free Explore', () => goToScene(this, 'FreeExplore'), 300);
   }
   update(): void {
     if (actions.wasPressed('confirm')) goToScene(this, 'FreeExplore');

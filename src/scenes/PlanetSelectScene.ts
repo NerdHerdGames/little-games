@@ -3,7 +3,7 @@ import { PLANETS } from '../data/planets';
 import { actions, progress } from '../core/services';
 import { goToScene } from '../core/SceneTransitions';
 import { MenuFocus } from '../ui/MenuFocus';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, spacePanel } from '../ui/SpaceScene';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 
 export class PlanetSelectScene extends Phaser.Scene {
@@ -23,17 +23,9 @@ export class PlanetSelectScene extends Phaser.Scene {
 
   create(): void {
     this.cards = [];
-    this.cameras.main.setBackgroundColor('#12243a');
+    addSpaceHeader(this, 'Choose a Dwarf Planet');
     this.add
-      .text(640, 50, 'Choose a Dwarf Planet', {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '46px',
-        color: '#fff4c2',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    this.add
-      .text(640, 92, 'Sizes and distances are shown just for fun — not to scale.', {
+      .text(640, 119, 'Sizes and distances are shown just for fun — not to scale.', {
         fontFamily: 'Arial, sans-serif',
         fontSize: '21px',
         color: '#c7d9ed',
@@ -41,16 +33,16 @@ export class PlanetSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
     if (progress.areAllUnlocked())
       this.add
-        .text(640, 122, '★ All five worlds explored — complete badge collection! ★', {
+        .text(640, 148, '★ All five worlds explored — complete badge collection! ★', {
           fontFamily: 'Arial, sans-serif',
           fontSize: '20px',
-          color: '#fff4c2',
+          color: '#b4e8d2',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
     PLANETS.forEach((planet, index) => {
       const x = 160 + index * 240;
-      const panel = this.add.rectangle(0, 0, 210, 330, 0x203c5a).setStrokeStyle(5, 0x7193b5);
+      const panel = spacePanel(this, 0, 0, 210, 330, 0x1c314b);
       const world = createPlanetArt(this, planet.id, 0, -65, {
         maxWidth: 130,
         maxHeight: 115,
@@ -59,7 +51,7 @@ export class PlanetSelectScene extends Phaser.Scene {
         .text(0, 20, planet.name, {
           fontFamily: 'Arial, sans-serif',
           fontSize: '30px',
-          color: '#ffffff',
+          color: '#f5f1e4',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
@@ -67,7 +59,7 @@ export class PlanetSelectScene extends Phaser.Scene {
         .text(0, 63, planet.subtitle, {
           fontFamily: 'Arial, sans-serif',
           fontSize: '18px',
-          color: '#d7e8ff',
+          color: '#d2e0ee',
           align: 'center',
           wordWrap: { width: 180 },
         })
@@ -76,12 +68,12 @@ export class PlanetSelectScene extends Phaser.Scene {
         .text(0, 118, planet.playable ? 'Ready to explore!' : '🔒 Coming Soon', {
           fontFamily: 'Arial, sans-serif',
           fontSize: '19px',
-          color: planet.playable ? '#fff4c2' : '#ffffff',
+          color: planet.playable ? '#b4e8d2' : '#f5f1e4',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
       const card = this.add
-        .container(x, 330, [panel, world, name, subtitle, availability])
+        .container(x, 345, [panel, world, name, subtitle, availability])
         .setSize(210, 330)
         .setInteractive({ useHandCursor: true });
       card.on('pointerdown', () => {
@@ -95,12 +87,12 @@ export class PlanetSelectScene extends Phaser.Scene {
       .text(640, 555, '', {
         fontFamily: 'Arial, sans-serif',
         fontSize: '27px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
-    addButton(this, 170, 655, 'Back', () => goToScene(this, 'MainMenu'), 230);
-    addButton(this, 640, 655, 'Explore', () => this.activate(), 300);
+    addSpaceButton(this, 450, 655, 'Back', () => goToScene(this, 'MainMenu'), 230);
+    addSpaceButton(this, 750, 655, 'Explore', () => this.activate(), 300);
     this.refresh();
   }
 

@@ -4,7 +4,13 @@ import { goToScene } from '../core/SceneTransitions';
 import { actions, preferences, progress } from '../core/services';
 import { MAKEMAKE_HINT_DELAY_MS, MAKEMAKE_OBJECTIVES } from '../games/makemake/rules';
 import { isSearchHintEligible, VisualSearchSession } from '../games/search/rules';
-import { addButton } from '../ui/button';
+import {
+  frameSpaceView,
+  addSpaceHeader,
+  addSpaceButton,
+  spacePanel,
+  addSpaceLoop,
+} from '../ui/SpaceScene';
 import { enablePannableSearchView } from '../ui/PannableSearchView';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 
@@ -30,6 +36,7 @@ export class MakemakeMissionScene extends Phaser.Scene {
   private hintRing!: Phaser.GameObjects.Ellipse;
   private hintShown = false;
   private paused = false;
+  private pauseButton!: HTMLButtonElement;
   private finishing = false;
   private pausePanel: Phaser.GameObjects.Container | undefined;
   private cleanupPan: (() => void) | undefined;
@@ -51,34 +58,31 @@ export class MakemakeMissionScene extends Phaser.Scene {
     this.session = new VisualSearchSession(MAKEMAKE_OBJECTIVES, MAKEMAKE_HINT_DELAY_MS, () =>
       this.completeMission(),
     );
-    this.cameras.main.setBackgroundColor('#0b182a');
-    this.add.text(28, 28, 'Makemake Moon Search', {
-      fontFamily: 'Arial',
-      fontSize: '39px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
+    const header = addSpaceHeader(this, 'Makemake Moon Search', {
+      tool: { label: 'Pause', activate: () => this.togglePause() },
     });
-    this.objective = this.add.text(28, 92, '', {
+    this.pauseButton = header.tool!;
+    spacePanel(this, 153, 304, 286, 390);
+    this.objective = this.add.text(28, 128, '', {
       fontFamily: 'Arial',
       fontSize: '23px',
-      color: '#ffffff',
+      color: '#f5f1e4',
       wordWrap: { width: 270 },
     });
     this.feedback = this.add.text(28, 205, 'Drag the telescope view or use the arrows.', {
       fontFamily: 'Arial',
       fontSize: '20px',
-      color: '#d7e8ff',
+      color: '#d2e0ee',
       wordWrap: { width: 260 },
       lineSpacing: 5,
     });
     this.hint = this.add.text(28, 330, '', {
       fontFamily: 'Arial',
       fontSize: '22px',
-      color: '#fff4c2',
+      color: '#b4e8d2',
       wordWrap: { width: 260 },
       fontStyle: 'bold',
     });
-    addButton(this, 165, 490, 'Pause', () => this.togglePause(), 240);
 
     // Keep the pannable map behind the fixed objective panel and controls.
     this.world = this.add.container(VIEW.x - this.panX, VIEW.y - this.panY).setDepth(-10);
@@ -114,7 +118,7 @@ export class MakemakeMissionScene extends Phaser.Scene {
       .text(0, 90, 'Makemake', {
         fontFamily: 'Arial',
         fontSize: '20px',
-        color: '#ffffff',
+        color: '#f5f1e4',
         backgroundColor: '#10243d',
         padding: { x: 7, y: 4 },
       })
@@ -129,40 +133,12 @@ export class MakemakeMissionScene extends Phaser.Scene {
       .setVisible(false);
     this.world.add(this.hintRing);
 
-    const maskShape = this.make.graphics();
-    maskShape.fillStyle(0xffffff).fillRect(VIEW.x, VIEW.y, VIEW.width, VIEW.height);
-    this.world.setMask(maskShape.createGeometryMask());
-    this.add
-      .rectangle(VIEW.x + VIEW.width / 2, VIEW.y + VIEW.height / 2, VIEW.width, VIEW.height)
-      .setStrokeStyle(12, 0x89aac3)
-      .setFillStyle(0, 0);
-    this.add
-      .line(
-        0,
-        0,
-        VIEW.x + VIEW.width / 2 - 25,
-        VIEW.y + VIEW.height / 2,
-        VIEW.x + VIEW.width / 2 + 25,
-        VIEW.y + VIEW.height / 2,
-        0xfff4c2,
-      )
-      .setLineWidth(3);
-    this.add
-      .line(
-        0,
-        0,
-        VIEW.x + VIEW.width / 2,
-        VIEW.y + VIEW.height / 2 - 25,
-        VIEW.x + VIEW.width / 2,
-        VIEW.y + VIEW.height / 2 + 25,
-        0xfff4c2,
-      )
-      .setLineWidth(3);
+    frameSpaceView(this, VIEW);
     this.add
       .text(VIEW.x + VIEW.width / 2, 655, 'Tap an object, or center it and press Go.', {
         fontFamily: 'Arial',
         fontSize: '21px',
-        color: '#d7e8ff',
+        color: '#d2e0ee',
       })
       .setOrigin(0.5);
     const interactionZone = this.add.zone(
@@ -210,7 +186,7 @@ export class MakemakeMissionScene extends Phaser.Scene {
       .text(0, radius + 18, label, {
         fontFamily: 'Arial',
         fontSize: '20px',
-        color: '#ffffff',
+        color: '#f5f1e4',
         backgroundColor: '#10243d',
         padding: { x: 7, y: 4 },
       })
@@ -261,15 +237,13 @@ export class MakemakeMissionScene extends Phaser.Scene {
     if (!this.hintShown) {
       this.hintShown = true;
       this.hintRing.setVisible(true);
-      if (!preferences.current.reducedMotion)
-        this.tweens.add({
-          targets: this.hintRing,
-          alpha: 0.3,
-          scale: 1.12,
-          duration: 800,
-          yoyo: true,
-          repeat: -1,
-        });
+      addSpaceLoop(this, {
+        targets: this.hintRing,
+        alpha: 0.3,
+        scale: 1.12,
+        duration: 800,
+        yoyo: true,
+      });
     }
     const target = this.currentTarget();
     this.hintRing.setPosition(target.x, target.y);
@@ -300,8 +274,8 @@ export class MakemakeMissionScene extends Phaser.Scene {
       .text(VIEW.x + VIEW.width / 2, VIEW.y + VIEW.height / 2, 'Makemake and its moon found!', {
         fontFamily: 'Arial',
         fontSize: '40px',
-        color: '#17324d',
-        backgroundColor: '#fff4c2',
+        color: '#10273b',
+        backgroundColor: '#b4e8d2',
         padding: { x: 24, y: 18 },
         fontStyle: 'bold',
       })
@@ -314,6 +288,7 @@ export class MakemakeMissionScene extends Phaser.Scene {
 
   private togglePause(): void {
     this.paused = !this.paused;
+    this.pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
     if (!this.paused) {
       this.pausePanel?.destroy();
       this.pausePanel = undefined;
@@ -324,12 +299,12 @@ export class MakemakeMissionScene extends Phaser.Scene {
       .text(640, 220, 'Paused', {
         fontFamily: 'Arial',
         fontSize: '54px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
-    const resume = addButton(this, 640, 350, 'Keep Searching', () => this.togglePause(), 360);
-    const leave = addButton(
+    const resume = addSpaceButton(this, 640, 350, 'Keep Searching', () => this.togglePause(), 360);
+    const leave = addSpaceButton(
       this,
       640,
       460,

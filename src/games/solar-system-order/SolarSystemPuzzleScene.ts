@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { playPlacementTone } from '../../accessibility/FeedbackTone';
 import { speak, stopSpeaking } from '../../accessibility/Speech';
 import { actions, preferences } from '../../core/services';
-import { addButton } from '../../ui/button';
+import { addSpaceHeader, addSpaceButton, spacePanel } from '../../ui/SpaceScene';
 import { enableDragPlacement } from '../../ui/DragPlacement';
 import { createPlanetArt, preloadPlanetArt } from '../../ui/PlanetArt';
 import { enableTapSelection } from '../../ui/TapSelection';
@@ -35,7 +35,7 @@ export class SolarSystemPuzzleScene extends Phaser.Scene {
   private slotLabels: Phaser.GameObjects.Text[] = [];
   private hints = false;
   private feedback!: Phaser.GameObjects.Text;
-  private progress!: Phaser.GameObjects.Text;
+  private progress!: Element;
 
   constructor() {
     super('SolarSystemPuzzle');
@@ -50,37 +50,32 @@ export class SolarSystemPuzzleScene extends Phaser.Scene {
     this.pieces = [];
     this.slotLabels = [];
     this.hints = false;
-    this.cameras.main.setBackgroundColor('#10243d');
-    this.text(26, 15, 'Solar System Puzzle', 37, '#fff4c2').setOrigin(0);
-    this.text(26, 63, 'Drag each world into its empty orbit slot.', 23).setOrigin(0);
-    this.progress = this.text(750, 43, '0 / 13 placed', 23);
-    addButton(this, 1135, 46, 'Game Library', () => this.scene.start('GameHub'), 240);
-    const hint = addButton(
-      this,
-      1135,
-      126,
-      'Show Hints',
-      () => {
-        this.hints = !this.hints;
-        const label = hint.list[1] as Phaser.GameObjects.Text;
-        label.setText(this.hints ? 'Hide Hints' : 'Show Hints');
-        this.refreshLabels();
+    this.progress = addSpaceHeader(this, 'Solar System Puzzle', {
+      instruction: 'Drag each world into its empty orbit slot.',
+      score: '0 / 13 placed',
+      tool: {
+        label: 'Show Hints',
+        activate: (button) => {
+          this.hints = !this.hints;
+          button.textContent = this.hints ? 'Hide Hints' : 'Show Hints';
+          button.setAttribute('aria-pressed', String(this.hints));
+          this.refreshLabels();
+        },
       },
-      240,
-    );
+    }).score;
     this.text(
       26,
-      105,
-      '○ Planet slot     ◇ Dwarf planet slot     •     Near the Sun → farther away',
+      106,
+      '○  Planet     ◇  Dwarf planet     •     Near the Sun → farther away',
       18,
     ).setOrigin(0);
     this.text(
       26,
-      135,
-      'Simplified sizes and positions • average distances • real orbits can overlap',
-      17,
+      133,
+      'Sizes and distances are simplified. Real orbits can overlap.',
+      16,
+      '#a3c2db',
     ).setOrigin(0);
-
     const lines = this.add.graphics().lineStyle(2, 0x506a88, 0.65);
     PUZZLE_WORLDS.forEach((id, index) => {
       const orbit = puzzleOrbit(index);
@@ -97,26 +92,26 @@ export class SolarSystemPuzzleScene extends Phaser.Scene {
       const dwarf = DWARF_WORLDS.has(id);
       if (dwarf) {
         this.add
-          .rectangle(slot.x, slot.y, 82, 82, 0x233c57)
+          .rectangle(slot.x, slot.y, 82, 82, 0x1c314b)
           .setAngle(45)
           .setStrokeStyle(3, 0xcab5ef);
       } else {
-        this.add.circle(slot.x, slot.y, 54, 0x233c57).setStrokeStyle(3, 0x9acbe6);
+        this.add.circle(slot.x, slot.y, 54, 0x1c314b).setStrokeStyle(3, 0xb4e8d2);
       }
       this.text(slot.x, slot.y - 17, `${index + 1}`, 16, '#b9d9e5');
-      this.slotLabels.push(this.text(slot.x, slot.y + 10, '?', 24, '#ffffff'));
+      this.slotLabels.push(this.text(slot.x, slot.y + 10, '?', 24, '#f5f1e4'));
     });
     createPlanetArt(this, 'sun', 70, 310, { maxWidth: 105, maxHeight: 105 });
-    this.text(70, 380, 'Sun', 23, '#fff4c2');
-    this.feedback = this.text(640, 480, 'Pick any planet or dwarf planet to begin!', 22, '#fff4c2');
-    this.add.rectangle(640, 604, 1260, 204, 0x1b3550).setStrokeStyle(2, 0x506a88);
+    this.text(70, 380, 'Sun', 23, '#b4e8d2');
+    this.feedback = this.text(640, 480, 'Pick any planet or dwarf planet to begin!', 22, '#b4e8d2');
+    spacePanel(this, 640, 604, 1260, 204);
 
     const tray = this.state.trayOrder.filter((id) => id !== 'sun');
     tray.forEach((id, index) => {
       const home = { x: 100 + (index % 7) * 180, y: index < 7 ? 552 : 651 };
       const art = createPlanetArt(this, id, 0, -10, { maxWidth: 85, maxHeight: 60 });
-      const name = this.text(0, 30, SOLAR_ORDER_NAMES[id], 18, '#ffffff');
-      name.setBackgroundColor('#10243d').setPadding(4, 2);
+      const name = this.text(0, 30, SOLAR_ORDER_NAMES[id], 18, '#f5f1e4');
+      name.setBackgroundColor('#14253d').setPadding(4, 2);
       const display = this.add.container(home.x, home.y, [art, name]).setSize(140, 96).setDepth(10);
       const piece: PuzzlePiece = { id, display, home, placed: false, cleanup: () => {} };
       piece.cleanup = enableDragPlacement(this, display, {
@@ -157,7 +152,7 @@ export class SolarSystemPuzzleScene extends Phaser.Scene {
     piece.display.setPosition(target.x, target.y).setDepth(20);
     this.slotLabels[slotIndex]?.setVisible(false);
     this.feedback.setText(result.message);
-    this.progress.setText(`${this.state.placed.length - 1} / 13 placed`);
+    this.progress.textContent = `${this.state.placed.length - 1} / 13 placed`;
     playPlacementTone(preferences.current.muted);
     if (!preferences.current.reducedMotion) {
       this.tweens.add({ targets: piece.display, scale: 1.1, duration: 180, yoyo: true });
@@ -175,24 +170,17 @@ export class SolarSystemPuzzleScene extends Phaser.Scene {
 
   private celebrate(): void {
     const shade = this.add.rectangle(640, 360, 1280, 720, 0x10243d, 0.93);
-    const panel = this.add.rectangle(640, 350, 820, 400, 0xfffbec).setStrokeStyle(6, 0xffd65a);
-    const title = this.text(640, 240, 'You built the solar system!', 38, '#17324d');
+    const panel = spacePanel(this, 640, 350, 820, 400);
+    const title = this.text(640, 240, 'You built the solar system!', 38, '#f5f1e4');
     const message = this.text(
       640,
       315,
       'Eight planets and five dwarf planets, all in place.',
       25,
-      '#17324d',
+      '#f5f1e4',
     );
-    const replay = addButton(this, 490, 435, 'Play Again', () => this.scene.restart(), 250);
-    const library = addButton(
-      this,
-      790,
-      435,
-      'Game Library',
-      () => this.scene.start('GameHub'),
-      250,
-    );
+    const replay = addSpaceButton(this, 490, 435, 'Play Again', () => this.scene.restart(), 250);
+    const library = addSpaceButton(this, 790, 435, 'Games', () => this.scene.start('GameHub'), 250);
     this.add.container(0, 0, [shade, panel, title, message, replay, library]).setDepth(100);
   }
 
@@ -201,7 +189,7 @@ export class SolarSystemPuzzleScene extends Phaser.Scene {
     y: number,
     value: string,
     size: number,
-    color = '#d7e8ff',
+    color = '#d2e0ee',
   ): Phaser.GameObjects.Text {
     return this.add
       .text(x, y, value, { fontFamily: 'Arial', fontSize: `${size}px`, fontStyle: 'bold', color })

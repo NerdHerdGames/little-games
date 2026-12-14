@@ -3,7 +3,7 @@ import { speak, stopSpeaking } from '../accessibility/Speech';
 import { goToScene } from '../core/SceneTransitions';
 import { actions, preferences } from '../core/services';
 import { SOLAR_SYSTEM_OBJECTS, type SolarSystemObject } from '../data/solarSystem';
-import { addButton } from '../ui/button';
+import { frameSpaceView, addSpaceHeader, spacePanel } from '../ui/SpaceScene';
 import { enablePannableSearchView } from '../ui/PannableSearchView';
 import { createPlanetArt, preloadPlanetArt } from '../ui/PlanetArt';
 
@@ -37,19 +37,10 @@ export class SolarSystemExplorerScene extends Phaser.Scene {
   create(): void {
     this.panX = 0;
     this.panY = 270;
-    this.cameras.main.setBackgroundColor('#071322');
-    this.add.text(25, 22, 'Solar System Telescope', {
-      fontFamily: 'Arial',
-      fontSize: '38px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
+    addSpaceHeader(this, 'Solar System Telescope', {
+      instruction: 'Drag to explore. Tap a world to learn its name.',
     });
-    this.add.text(25, 70, 'Drag to explore. Tap a world to learn its name.', {
-      fontFamily: 'Arial',
-      fontSize: '20px',
-      color: '#d7e8ff',
-      wordWrap: { width: 245 },
-    });
+    spacePanel(this, 137, 290, 250, 350);
     this.add.text(25, 140, 'Pictures, sizes, and distances are not to scale.', {
       fontFamily: 'Arial',
       fontSize: '18px',
@@ -60,7 +51,7 @@ export class SolarSystemExplorerScene extends Phaser.Scene {
       .text(137, 245, 'You selected:', {
         fontFamily: 'Arial',
         fontSize: '23px',
-        color: '#ffffff',
+        color: '#f5f1e4',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
@@ -68,7 +59,7 @@ export class SolarSystemExplorerScene extends Phaser.Scene {
       .text(137, 300, 'Nothing yet', {
         fontFamily: 'Arial',
         fontSize: '34px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
         align: 'center',
         wordWrap: { width: 250 },
@@ -78,12 +69,11 @@ export class SolarSystemExplorerScene extends Phaser.Scene {
       .text(137, 370, 'You can also center a world and press Go.', {
         fontFamily: 'Arial',
         fontSize: '19px',
-        color: '#d7e8ff',
+        color: '#d2e0ee',
         align: 'center',
         wordWrap: { width: 235 },
       })
       .setOrigin(0.5);
-    addButton(this, 1120, 58, 'Game Library', () => goToScene(this, 'GameHub'), 235);
 
     // Keep the pannable map behind the fixed information panel and controls.
     this.world = this.add.container(VIEW.x - this.panX, VIEW.y - this.panY).setDepth(-10);
@@ -105,35 +95,7 @@ export class SolarSystemExplorerScene extends Phaser.Scene {
       .setVisible(false);
     this.world.add(this.selectionRing);
 
-    const maskShape = this.make.graphics();
-    maskShape.fillStyle(0xffffff).fillRect(VIEW.x, VIEW.y, VIEW.width, VIEW.height);
-    this.world.setMask(maskShape.createGeometryMask());
-    this.add
-      .rectangle(VIEW.x + VIEW.width / 2, VIEW.y + VIEW.height / 2, VIEW.width, VIEW.height)
-      .setStrokeStyle(12, 0x89aac3)
-      .setFillStyle(0, 0);
-    this.add
-      .line(
-        0,
-        0,
-        VIEW.x + VIEW.width / 2 - 22,
-        VIEW.y + VIEW.height / 2,
-        VIEW.x + VIEW.width / 2 + 22,
-        VIEW.y + VIEW.height / 2,
-        0xfff4c2,
-      )
-      .setLineWidth(3);
-    this.add
-      .line(
-        0,
-        0,
-        VIEW.x + VIEW.width / 2,
-        VIEW.y + VIEW.height / 2 - 22,
-        VIEW.x + VIEW.width / 2,
-        VIEW.y + VIEW.height / 2 + 22,
-        0xfff4c2,
-      )
-      .setLineWidth(3);
+    frameSpaceView(this, VIEW);
     const zone = this.add.zone(
       VIEW.x + VIEW.width / 2,
       VIEW.y + VIEW.height / 2,

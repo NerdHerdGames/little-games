@@ -7,7 +7,7 @@ import {
   createCeresMission,
   type CeresMissionState,
 } from '../games/ceres/rules';
-import { addButton } from '../ui/button';
+import { addSpaceHeader, addSpaceButton, addSpaceLoop } from '../ui/SpaceScene';
 
 const SPOTS = [
   [280, 250],
@@ -19,9 +19,10 @@ export class CeresMissionScene extends Phaser.Scene {
   private rover!: Phaser.GameObjects.Container;
   private spots: Phaser.GameObjects.Arc[] = [];
   private mission: CeresMissionState = createCeresMission();
-  private progressText!: Phaser.GameObjects.Text;
+  private progressText!: Element;
   private hint!: Phaser.GameObjects.Text;
   private paused = false;
+  private pauseButton!: HTMLButtonElement;
   private pausePanel: Phaser.GameObjects.Container | undefined;
   constructor() {
     super('CeresMission');
@@ -31,7 +32,6 @@ export class CeresMissionScene extends Phaser.Scene {
     this.mission = createCeresMission();
     this.spots = [];
     this.paused = false;
-    this.cameras.main.setBackgroundColor('#171d2a');
     this.add.rectangle(640, 365, 1100, 485, 0x675b52).setStrokeStyle(7, 0xb9a58d);
     for (const [x, y, radius] of [
       [390, 350, 70],
@@ -39,32 +39,21 @@ export class CeresMissionScene extends Phaser.Scene {
       [600, 230, 48],
     ] as const)
       this.add.circle(x, y, radius, 0x554a43).setStrokeStyle(4, 0x82746a);
-    this.add.text(48, 35, 'Ceres Bright Spot Search', {
-      fontFamily: 'Arial, sans-serif',
-      fontSize: '38px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
+    const header = addSpaceHeader(this, 'Ceres Bright Spot Search', {
+      score: 'Bright spots: ○ ○ ○',
+      tool: { label: 'Pause', activate: () => this.togglePause() },
     });
-    this.progressText = this.add
-      .text(635, 52, 'Bright spots: ○ ○ ○', {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '30px',
-        color: '#ffffff',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    addButton(this, 1120, 55, 'Pause', () => this.togglePause(), 210);
+    this.pauseButton = header.tool!;
+    this.progressText = header.score;
     for (const [x, y] of SPOTS) {
       const spot = this.add.circle(x, y, 24, 0xfff4c2).setStrokeStyle(6, 0xffffff);
-      if (!preferences.current.reducedMotion)
-        this.tweens.add({
-          targets: spot,
-          alpha: 0.55,
-          scale: 1.2,
-          duration: 750,
-          yoyo: true,
-          repeat: -1,
-        });
+      addSpaceLoop(this, {
+        targets: spot,
+        alpha: 0.55,
+        scale: 1.2,
+        duration: 750,
+        yoyo: true,
+      });
       this.spots.push(spot);
     }
     const body = this.add.rectangle(0, 0, 64, 45, 0xe9a23b).setStrokeStyle(4, 0x362713);
@@ -77,7 +66,7 @@ export class CeresMissionScene extends Phaser.Scene {
       .text(640, 675, 'Use the big arrows to guide the rover.', {
         fontFamily: 'Arial, sans-serif',
         fontSize: '24px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
       })
       .setOrigin(0.5);
   }
@@ -126,16 +115,14 @@ export class CeresMissionScene extends Phaser.Scene {
   private collect(spot: Phaser.GameObjects.Arc): void {
     spot.setVisible(false);
     this.mission = collectBrightSpot(this.mission);
-    this.progressText.setText(
-      `Bright spots: ${Array.from({ length: 3 }, (_, index) => (index < this.mission.collected ? '★' : '○')).join(' ')}`,
-    );
+    this.progressText.textContent = `Bright spots: ${Array.from({ length: 3 }, (_, index) => (index < this.mission.collected ? '★' : '○')).join(' ')}`;
     if (this.mission.complete) {
       this.add
         .text(640, 330, 'All three found! Wonderful exploring!', {
           fontFamily: 'Arial, sans-serif',
           fontSize: '40px',
-          color: '#17324d',
-          backgroundColor: '#fff4c2',
+          color: '#10273b',
+          backgroundColor: '#b4e8d2',
           padding: { x: 24, y: 18 },
           fontStyle: 'bold',
         })
@@ -149,6 +136,7 @@ export class CeresMissionScene extends Phaser.Scene {
 
   private togglePause(): void {
     this.paused = !this.paused;
+    this.pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
     if (!this.paused) {
       this.pausePanel?.destroy();
       this.pausePanel = undefined;
@@ -159,12 +147,12 @@ export class CeresMissionScene extends Phaser.Scene {
       .text(640, 230, 'Paused', {
         fontFamily: 'Arial',
         fontSize: '54px',
-        color: '#fff4c2',
+        color: '#b4e8d2',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
-    const resume = addButton(this, 640, 350, 'Keep Exploring', () => this.togglePause(), 360);
-    const leave = addButton(
+    const resume = addSpaceButton(this, 640, 350, 'Keep Exploring', () => this.togglePause(), 360);
+    const leave = addSpaceButton(
       this,
       640,
       460,
