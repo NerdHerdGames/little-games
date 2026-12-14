@@ -7,12 +7,23 @@ export class LetterSpeech {
   private generation = 0;
   private pendingName: string | undefined;
 
-  constructor(private readonly muted: () => boolean) {
+  constructor(
+    private readonly muted: () => boolean,
+    onAvailabilityChange?: () => void,
+  ) {
     if (!('speechSynthesis' in window)) return;
     this.findVoice();
-    window.speechSynthesis.addEventListener('voiceschanged', this.findVoice, {
-      signal: this.listeners.signal,
-    });
+    window.speechSynthesis.addEventListener(
+      'voiceschanged',
+      () => {
+        const available = this.available;
+        this.findVoice();
+        if (available !== this.available) onAvailabilityChange?.();
+      },
+      {
+        signal: this.listeners.signal,
+      },
+    );
     document.addEventListener(
       'visibilitychange',
       () => {

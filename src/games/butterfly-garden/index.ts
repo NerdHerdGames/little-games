@@ -26,7 +26,7 @@ export function create(): Activity {
               step > 2 ? 412 : 354,
               step > 2 ? 135 : 195,
               symbol,
-              [90, 130, 210, 48, 69, 114, 69, 182][step]!,
+              [90, 130, 210, 48, 69, 114, 69, 182][step],
             );
       return board(
         message,

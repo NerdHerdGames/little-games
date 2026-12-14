@@ -36,7 +36,7 @@ export function create(): Activity {
       popped = new Set<number>();
     },
     point(x, y, p, ctx) {
-      if (p === 'end') return;
+      if (p === 'end' || p === 'cancel') return;
       const index =
         Math.min(cols - 1, Math.floor(x * cols)) + cols * Math.min(rows - 1, Math.floor(y * rows));
       if (popped.has(index)) return;

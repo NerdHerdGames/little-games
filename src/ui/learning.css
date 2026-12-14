@@ -1,0 +1,136 @@
+.ag-theme-learning {
+  --tint: #b4ebd6;
+}
+.ag-theme-learning .ag-note {
+  color: #173853;
+}
+.ag-theme-learning .ds-tools {
+  padding: clamp(10px, 1.5cqw, 22px);
+  background: #fffdf7;
+  border: 3px solid #173853;
+  border-radius: 26px;
+  box-shadow: 0 5px #173853;
+  gap: 12px;
+}
+.ag-theme-learning .ds-tools button[data-action='next'],
+.ag-number-trail [data-action='next'] {
+  background: #aaf3cf;
+}
+.ag-theme-learning .ds-tools button[data-action='help'] {
+  background: #ffda72;
+}
+.ag-number-trail .nt-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+.nt-keys button {
+  position: relative;
+  padding-inline: 4px;
+  font-size: clamp(24px, 2.6vw, 35px);
+}
+.nt-keys button:first-child {
+  grid-row: 4;
+  grid-column: 2;
+}
+.nt-keys button small {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  font-size: 16px;
+}
+.ag-number-trail .nt-keys button[aria-pressed='true']::before {
+  content: none;
+}
+.ag-number-trail [data-action='switch'] {
+  background: #c6e8fc;
+}
+.ag-number-trail .ds-tools {
+  max-width: 370px;
+  justify-self: center;
+  width: 100%;
+}
+.garden-list svg {
+  display: block;
+  margin: auto;
+}
+.garden-meter {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin: 14px 0;
+}
+.garden-meter span {
+  height: clamp(24px, 3vw, 40px);
+  aspect-ratio: 1;
+  background: #cef3d6;
+  border: 2px solid;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.ds-tools .ds-wide.clock-tip {
+  color: #32526e;
+  font-size: 18px;
+  padding: 6px 0;
+}
+.ag-little-shopkeeper .ds-tools button[data-action^='item'] {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 16px;
+  text-transform: capitalize;
+}
+.ag-little-shopkeeper .ds-tools button[data-action^='item'] span {
+  font-size: 36px;
+}
+.ag-little-shopkeeper .ds-tools button[data-action^='coin'] {
+  display: grid;
+  justify-items: center;
+  flex: 1 1 68px;
+  padding: 6px 0;
+  font-size: 18px;
+}
+.ag-little-shopkeeper .ds-tools button[data-action='undo'] {
+  flex-basis: 100%;
+}
+.ag-clock-workshop .ds-tools button {
+  flex-basis: 40%;
+  padding: 6px;
+}
+.ag-clock-workshop .ds-tools button[data-action='next'],
+.ag-clock-workshop .ds-tools button[data-action='free'] {
+  flex-basis: 100%;
+}
+@container (max-width:940px) {
+  .ag-theme-learning .ds-tools {
+    padding: 10px;
+    gap: 9px;
+  }
+  .ag-counting-garden .ds-tools button {
+    flex-basis: 80px;
+  }
+}
+@container (max-width:740px) {
+  .ag-number-trail .nt-keys {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .nt-keys button:first-child {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .ag-number-trail .ds-tools {
+    max-width: 100%;
+  }
+}
+@container (max-width:418px) {
+  .ag-number-trail .nt-keys {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .nt-keys button:first-child {
+    grid-row: 4;
+    grid-column: 2;
+  }
+}

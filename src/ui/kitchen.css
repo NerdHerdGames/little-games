@@ -1,0 +1,333 @@
+.k-counter {
+  --k-milk: #fffdf5;
+  --k-ink: #20354c;
+  --k-gap: clamp(12px, 1.35cqw, 20px);
+  --k-size: clamp(390px, calc(100dvh - 230px), 555px);
+  color: var(--k-ink);
+}
+.ag-ice-cream-parlor .k-counter {
+  --k-accent: #91e4da;
+  --k-border: #328680;
+  --k-shop: #fff1f5;
+}
+.ag-pizza-maker .k-counter {
+  --k-accent: #ffcb68;
+  --k-border: #a45231;
+  --k-shop: #fff1d7;
+}
+.k-counter button {
+  padding: 5px 9px;
+  font-size: clamp(16px, 1.56cqw, 21px);
+  border-radius: 16px;
+}
+.k-counter .k-primary {
+  background: var(--k-accent);
+}
+.k-counter button:disabled {
+  background: #eee8e2;
+  color: #5e6570;
+  border-color: #616b7c;
+  box-shadow: none;
+}
+.k-intro,
+.k-modes,
+.k-footer,
+.k-options {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.k-intro {
+  gap: var(--k-gap);
+  margin-bottom: calc(var(--k-gap) + 3px);
+}
+.k-modes button {
+  padding-inline: clamp(12px, 2cqw, 26px);
+  white-space: nowrap;
+}
+.k-prompt {
+  font-size: clamp(18px, 2cqw, 24px);
+  text-align: center;
+  line-height: 1.22;
+  margin: 0;
+  flex: 1;
+  text-wrap: balance;
+}
+.k-stations {
+  display: grid;
+  grid-template-columns: minmax(168px, 19%) minmax(0, 1fr) minmax(300px, 33%);
+  gap: var(--k-gap);
+}
+.k-ticket,
+.k-display,
+.k-tray {
+  border: 3px solid var(--k-ink);
+  border-radius: 24px;
+  background: var(--k-milk);
+  box-shadow: 0 4px #20354c2b;
+  min-width: 0;
+}
+.k-ticket {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px clamp(8px, 1.15cqw, 16px) 9px;
+}
+.k-pin {
+  position: absolute;
+  top: -8px;
+  left: 30%;
+  width: 40%;
+  height: 19px;
+  background: var(--k-accent);
+  border: 3px solid var(--k-ink);
+  border-radius: 8px;
+}
+.k-ticket small {
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 13px;
+  color: #496177;
+}
+.k-ticket h2,
+.k-tray h2 {
+  font:
+    900 clamp(18px, 2.06cqw, 26px) / 1.15 'Trebuchet MS',
+    sans-serif;
+  margin: 5px 0 0;
+  text-align: center;
+  text-wrap: balance;
+}
+.k-ticket > svg {
+  flex: 1 1 125px;
+  width: 100%;
+  min-height: 80px;
+  max-height: calc(var(--k-size) * 0.47);
+  margin: auto;
+}
+.k-ticket ul {
+  list-style: none;
+  margin: 0;
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: 8px 0 0;
+  border-top: 2px dashed #bdafa4;
+}
+.k-ticket li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: clamp(15px, 1.58cqw, 21px);
+  min-height: 30px;
+}
+.k-ticket li svg {
+  width: clamp(26px, 3cqw, 39px);
+  flex: none;
+}
+.k-ticket li b {
+  margin-left: auto;
+  color: #08654e;
+  font-size: 1.2em;
+}
+.k-display {
+  overflow: hidden;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--k-size);
+}
+.ag-ice-cream-parlor .k-display {
+  background:
+    linear-gradient(to top, #fee4dd 0 12%, #9d5956 12% 12.7%, #fff5e8 12.7% 14%, transparent 14%),
+    radial-gradient(#ffffffaa 2px, transparent 3px) 0 0 / 29px 29px,
+    #b9f0e9;
+}
+.ag-pizza-maker .k-display {
+  background:
+    repeating-linear-gradient(0deg, #fff0b762 0 16px, transparent 16px 32px),
+    repeating-linear-gradient(90deg, #fff0b762 0 16px, transparent 16px 32px), #ef9267;
+}
+.k-display > svg {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+.k-display > svg[data-surface] {
+  aspect-ratio: 1;
+  width: min(100%, var(--k-size));
+  max-height: none;
+}
+.k-tray {
+  background: var(--k-shop);
+  padding: clamp(10px, 1.2cqw, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.k-tools {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.k-tray p {
+  text-align: center;
+  line-height: 1.3;
+  margin: 0;
+  text-wrap: balance;
+  font-size: clamp(17px, 1.85cqw, 24px);
+}
+.k-grid {
+  display: grid;
+  gap: 12px 9px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.k-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 64px;
+  padding: 3px;
+  line-height: 1.08;
+  font-size: clamp(14px, 1.38cqw, 18px);
+  overflow-wrap: anywhere;
+}
+.k-grid button svg {
+  height: clamp(43px, 8dvh, 76px);
+  max-width: 100%;
+}
+.k-options button,
+.k-footer button {
+  flex: 1;
+  padding-inline: 4px;
+}
+.k-footer {
+  padding-bottom: 3px;
+}
+.k-tools .k-big {
+  display: block;
+  width: 100%;
+  height: clamp(76px, 17vh, 164px);
+}
+.k-tools .k-steplist {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.k-steplist span {
+  border: 2px solid var(--k-border);
+  background: white;
+  border-radius: 99px;
+  width: 34px;
+  height: 13px;
+}
+.k-steplist span.k-done {
+  background: var(--k-border);
+}
+.k-arrive {
+  animation: k-drop 0.28s ease-out both;
+}
+@keyframes k-drop {
+  from {
+    transform: translateY(-18px);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@container (max-width:870px) {
+  .k-stations {
+    grid-template-columns: 161px minmax(0, 1fr) 278px;
+  }
+  .k-tray {
+    padding: 9px;
+  }
+  .k-grid {
+    gap: 11px 6px;
+  }
+  .k-grid button {
+    font-size: 14px;
+  }
+  .k-counter {
+    --k-gap: 10px;
+  }
+}
+@container (max-width:734px) {
+  .k-stations {
+    grid-template-columns: minmax(134px, 32%) minmax(0, 1fr);
+    gap: 14px 10px;
+  }
+  .k-tray {
+    grid-column: 1/-1;
+  }
+  .k-counter {
+    --k-size: 315px;
+  }
+  .k-ticket {
+    padding: 15px 6px 6px;
+  }
+  .k-ticket > svg {
+    min-height: 74px;
+    flex-basis: 75px;
+  }
+  .k-ticket li {
+    font-size: 14px;
+    min-height: 23px;
+  }
+  .k-ticket li svg {
+    width: 21px;
+  }
+  .k-intro {
+    flex-direction: column;
+  }
+  .k-prompt {
+    font-size: 17px;
+  }
+  .k-grid button svg {
+    height: 44px;
+  }
+  .k-tools .k-big {
+    height: 78px;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  .ag-ice-cream-parlor,
+  .ag-pizza-maker {
+    padding-block: 6px 8px;
+  }
+  .k-counter {
+    --k-size: clamp(336px, calc(100dvh - 200px), 390px);
+  }
+  .k-ticket > svg {
+    flex-basis: 78px;
+    min-height: 58px;
+  }
+  .k-ticket li {
+    min-height: 24px;
+  }
+  .k-ticket li svg {
+    width: 24px;
+  }
+  .k-ticket li b {
+    font-size: 1em;
+  }
+  .k-tray {
+    padding-block: 8px;
+  }
+  .k-tools,
+  .k-tray {
+    gap: 10px;
+  }
+  .k-grid button svg {
+    height: 38px;
+  }
+}
