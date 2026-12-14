@@ -1,0 +1,131 @@
+.bw-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(274px, 28cqw, 352px);
+  align-items: center;
+  gap: clamp(12px, 1.7cqw, 24px);
+}
+.bw-view {
+  width: min(100%, max(420px, calc(153dvh - 229px)));
+  margin: auto;
+  background: #20274e;
+  border: 3px solid var(--ink);
+  border-radius: clamp(16px, 2.1cqw, 30px);
+  box-shadow: 0 5px var(--ink);
+  overflow: hidden;
+}
+.bw-lane {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bw-side,
+.bw-side fieldset {
+  display: grid;
+  gap: clamp(12px, 2.1vh, 19px);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.bw-board {
+  background: #23355e;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  padding: 12px;
+  box-shadow: 0 4px var(--ink);
+  color: #fff;
+}
+.bw-board > div,
+.bw-board ol {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  list-style: none;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.bw-board > div {
+  margin-bottom: 9px;
+  font-size: clamp(16px, 1.65cqw, 23px);
+}
+.bw-board strong {
+  color: #ffdf75;
+}
+.bw-board li {
+  flex: 1;
+  background: #3d537e;
+  text-align: center;
+  border-radius: 11px;
+  line-height: 1.05;
+  padding: 6px 2px;
+}
+.bw-board li[aria-current] {
+  background: #ffdb71;
+  color: var(--ink);
+}
+.bw-board li span {
+  font-size: 15px;
+  display: block;
+}
+.bw-board li b {
+  display: block;
+  font-size: clamp(22px, 2.4cqw, 30px);
+  margin-top: 4px;
+}
+.bw-status {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  text-align: center;
+  text-wrap: balance;
+  min-height: 78px;
+}
+.bw-status b {
+  font-size: clamp(20px, 2.2cqw, 30px);
+}
+.bw-aim,
+.bw-speed {
+  display: flex;
+  gap: 10px;
+}
+.bw-side button {
+  padding-inline: 8px;
+  flex: 1;
+}
+.bw-aim button:not([data-action='center']) {
+  font-size: 34px;
+  line-height: 1;
+}
+.bw-aim [data-action='center'] {
+  flex: 1.45;
+}
+.bw-primary button {
+  width: 100%;
+  background: #70e2c4;
+  min-height: 72px;
+  font-size: clamp(23px, 2.5cqw, 32px);
+}
+.bw-side fieldset:disabled {
+  opacity: 0.74;
+}
+@container (max-width:690px) {
+  .bw-layout {
+    grid-template-columns: 100%;
+    gap: 18px;
+  }
+  .bw-view,
+  .bw-side {
+    width: min(100%, 540px);
+    margin-inline: auto;
+  }
+  .bw-side {
+    grid-template-columns: 100%;
+  }
+  .bw-board {
+    order: 1;
+  }
+  .bw-status {
+    min-height: auto;
+  }
+}

@@ -16,6 +16,17 @@
     "scripts",
     "src/games/*.ts",
     "src/games/*/index.ts",
+    "src/games/bowling/*.ts",
+    "src/games/pizza-maker/*.ts",
+    "src/games/ice-cream-parlor/*.ts",
+    "src/games/number-trail/*.ts",
+    "src/games/counting-garden/*.ts",
+    "src/games/clock-workshop/*.ts",
+    "src/games/little-shopkeeper/*.ts",
+    "src/ui/kitchen.ts",
+    "src/ui/feelings.ts",
+    "src/games/feelings-explorer/stories.ts",
+    "src/accessibility/LetterSpeech.ts",
     "src/core/Activity.ts",
     "src/core/engineering*.ts",
     "src/core/creative*.ts",
@@ -24,6 +35,10 @@
     "src/ui/creative*.ts",
     "src/ui/discovery*.ts",
     "src/ui/adventure*.ts",
+    "src/input/ActionState.ts",
+    "src/input/actions.ts",
+    "src/games/alphabet-tracing/letters.ts",
+    "src/games/alphabet-tracing/rules.ts",
     "src/input/TouchControlProfile.ts"
   ]
 }

@@ -64,7 +64,7 @@ export function create(): Activity {
       }
     },
     point(u, v, p, ctx) {
-      if (p === 'end') return;
+      if (p === 'end' || p === 'cancel') return;
       x = u * 720;
       y = v * 384;
       playing = true;

@@ -1,4 +1,5 @@
 import type { CategoryId } from '../games/registry';
+import type { TraceAction } from '../input/ActionState';
 
 export interface GameSpec {
   id: string;
@@ -14,10 +15,16 @@ export interface ActivityContext {
   readonly reducedMotion: boolean;
   root: HTMLElement;
   refresh: () => void;
-  tone: (hz: number, seconds?: number, wave?: OscillatorType, delay?: number,volume?:number) => void;
+  tone: (
+    hz: number,
+    seconds?: number,
+    wave?: OscillatorType,
+    delay?: number,
+    volume?: number,
+  ) => void;
 }
 
-export type PointPhase = 'start' | 'move' | 'end';
+export type PointPhase = TraceAction['phase'];
 export interface Activity {
   render: (ctx: ActivityContext) => string;
   act: (action: string, ctx: ActivityContext) => void;
@@ -29,7 +36,12 @@ export interface Activity {
 }
 
 /** Labels are trusted, locally authored markup. */
-export function button(action: string, label: string, selected?: boolean, ariaLabel?: string): string {
+export function button(
+  action: string,
+  label: string,
+  selected?: boolean,
+  ariaLabel?: string,
+): string {
   const pressed = selected === undefined ? '' : ` aria-pressed="${selected}"`;
   const name = ariaLabel ? ` aria-label="${ariaLabel.replaceAll('"', '&quot;')}"` : '';
   return `<button type="button" data-action="${action}"${pressed}${name}>${label}</button>`;

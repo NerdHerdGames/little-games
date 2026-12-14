@@ -4,7 +4,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({ mode }) => ({
   // WebViewAssetLoader serves the packaged assets at this fixed local path.
   base: mode === 'android' ? '/assets/' : (process.env.VITE_BASE_PATH ?? '/'),
-  build: {rollupOptions:{output:{manualChunks:{phaser:['phaser']}}}, outDir: mode === 'android' ? 'dist-android' : 'dist' },
+  build: {
+    rollupOptions: { output: { manualChunks: { phaser: ['phaser'] } } },
+    outDir: mode === 'android' ? 'dist-android' : 'dist',
+  },
   plugins: [
     VitePWA({
       disable: mode === 'android',

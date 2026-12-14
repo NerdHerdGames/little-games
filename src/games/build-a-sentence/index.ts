@@ -1,9 +1,100 @@
-import {buildWords} from '../../core/discoveryWords';
-export const create=()=>buildWords([
- {answer:'The dog finds a ball',symbol:'🐕',object:'⚽',clue:'🐕  I found it!  ⚽'},
- {answer:'A bird builds a nest',symbol:'🐦',object:'🪺',clue:'🐦  A home for eggs  🪺',place:'spring'},
- {answer:'The fish sees a crab',symbol:'🐟',object:'🦀',clue:'🐟  Look who is here  🦀',place:'sea'},
- {answer:'A bee visits a flower',symbol:'🐝',object:'🌸',clue:'🐝  Time for nectar  🌸',place:'spring'},
- {answer:'The monkey eats fruit',symbol:'🐒',object:'🍌',clue:'🐒  Snack time  🍌',place:'jungle'},
- {answer:'A girl flies a kite',symbol:'👧',object:'🪁',clue:'👧  A windy day  🪁'}
-],true);
+import { buildWords } from '../../core/discoveryWords';
+
+export const create = () =>
+  buildWords([
+    {
+      answer: 'The dog finds a ball',
+      symbol: '🐕',
+      object: '⚽',
+      verb: '🔍',
+      clue: 'Look what the dog found!',
+    },
+    {
+      answer: 'A bird builds a nest',
+      symbol: '🐦',
+      object: '🪺',
+      verb: '🪵',
+      clue: 'A home for eggs',
+      place: 'spring',
+    },
+    {
+      answer: 'The fish sees a crab',
+      symbol: '🐟',
+      object: '🦀',
+      verb: '👀',
+      clue: 'A new friend in the sea',
+      place: 'sea',
+    },
+    {
+      answer: 'A bee visits a flower',
+      symbol: '🐝',
+      object: '🌸',
+      verb: '➜',
+      clue: 'Time for nectar!',
+      place: 'spring',
+    },
+    {
+      answer: 'The monkey eats fruit',
+      symbol: '🐒',
+      object: '🍌',
+      verb: '😋',
+      clue: 'A sweet snack',
+      place: 'jungle',
+    },
+    {
+      answer: 'A girl flies a kite',
+      symbol: '👧',
+      object: '🪁',
+      verb: '↗',
+      clue: 'A windy day',
+      sky: true,
+    },
+    {
+      answer: 'The bear catches a fish',
+      symbol: '🐻‍❄️',
+      object: '🐟',
+      verb: '🐾',
+      clue: 'Fishing on the ice',
+      place: 'polar',
+    },
+    {
+      answer: 'The turtle sees a shell',
+      symbol: '🐢',
+      object: '🐚',
+      verb: '👀',
+      clue: 'A sandy treasure',
+      place: 'sea',
+    },
+    {
+      answer: 'A boy kicks a ball',
+      symbol: '👦',
+      object: '⚽',
+      verb: '🦶',
+      clue: 'A game on the grass',
+      sky: true,
+    },
+    {
+      answer: 'The squirrel collects nuts',
+      symbol: '🐿️',
+      object: '🌰',
+      verb: '🧺',
+      clue: 'Saving food for winter',
+      place: 'autumn',
+    },
+    {
+      answer: 'A panda eats bamboo',
+      symbol: '🐼',
+      object: '🎋',
+      verb: '😋',
+      clue: 'A leafy lunch',
+      place: 'jungle',
+    },
+    {
+      answer: 'The owl watches a star',
+      symbol: '🦉',
+      object: '⭐',
+      verb: '👀',
+      clue: 'A light in the sky',
+      sky: true,
+    },
+  ]);

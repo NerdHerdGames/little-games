@@ -33,8 +33,8 @@ export function crossing(map: string[], load: number) {
   return i;
 }
 export function create(): Activity {
-  let map = tiles({ 7: 'Plank', 8: 'Truss', 10: 'Plank', 13: 'Pier' }),
-    tool = 'Plank',
+  const map = tiles({ 7: 'Plank', 8: 'Truss', 10: 'Plank', 13: 'Pier' });
+  let tool = 'Plank',
     vehicle = 'Car',
     drive = false;
   const load = () => trucks.indexOf(vehicle) + 1;

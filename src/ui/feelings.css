@@ -1,0 +1,215 @@
+.ag-theme-feelings {
+  --tint: #ffcfc9;
+  --paper: #fff9ee;
+}
+.ag-theme-feelings .ag-body {
+  gap: clamp(16px, 3vh, 32px);
+  padding-bottom: 16px;
+}
+.fm-bar,
+.fm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fm-bar strong {
+  margin-right: auto;
+  font-size: clamp(20px, 2.3cqw, 30px);
+  padding-left: 0.5em;
+}
+.fm-bar [data-action='hear'] {
+  background: #d4edfc;
+}
+.fm-bar [data-action='next'],
+.fm-actions button:last-child {
+  background: #abecd1;
+}
+.fm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: clamp(15px, 2.4cqw, 32px);
+  align-items: center;
+}
+.fm-scene {
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 30px;
+  background: white;
+  box-shadow: 0 6px var(--ink);
+}
+.fm-picture {
+  display: block;
+  width: 100%;
+}
+.fm-scene p {
+  border-top: 3px solid var(--ink);
+  text-align: center;
+  margin: 0;
+  padding: clamp(12px, 1.6cqw, 23px);
+  font-size: clamp(20px, 2.3cqw, 30px);
+  text-wrap: balance;
+}
+.fm-panel {
+  min-width: 0;
+  text-align: center;
+  display: grid;
+  gap: clamp(12px, 2.6vh, 28px);
+  justify-items: center;
+}
+.fm-feedback {
+  font-size: clamp(23px, 2.6cqw, 36px);
+  text-wrap: balance;
+  line-height: 1.15;
+  margin: 0;
+}
+.fm-choices,
+.fm-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(9px, 1.2cqw, 18px);
+}
+.fm-choices button,
+.fm-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  font-size: clamp(16px, 1.7cqw, 24px);
+  background: #fff;
+  border-radius: clamp(16px, 2cqw, 30px);
+}
+.fm-choices button {
+  padding: 8px 4px 12px;
+  background: #e3f6ff;
+}
+.fm-choices button:nth-child(2) {
+  background: #ffebc0;
+}
+.fm-choices button:nth-child(3) {
+  background: #ecdefe;
+}
+.fm-choices svg,
+.fm-grid svg {
+  display: block;
+  width: 100%;
+  max-height: clamp(90px, 25vh, 195px);
+}
+.fm-choices span {
+  min-height: 1.3em;
+}
+.fm-choices button:disabled {
+  opacity: 0.78;
+}
+.fm-choices button.fm-correct {
+  opacity: 1;
+  background: #abecd1;
+  box-shadow:
+    0 4px var(--ink),
+    inset 0 0 0 5px white;
+}
+.fm-choices button.fm-tried {
+  background: white;
+  border-style: dashed;
+}
+.fm-words {
+  grid-template-columns: 1fr;
+  max-width: 370px;
+}
+.fm-words button {
+  padding: 6px;
+  font-size: clamp(20px, 2.1cqw, 30px);
+}
+.fm-stories {
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+}
+.fm-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.fm-grid button {
+  padding: 4px 0 8px;
+  font-size: clamp(16px, 1.6cqw, 22px);
+}
+.fm-grid svg {
+  max-height: clamp(70px, 16vh, 142px);
+}
+.fm-note {
+  margin: 0;
+  color: #34516a;
+}
+.fm-responses {
+  display: grid;
+  width: min(100%, 400px);
+  gap: 14px;
+}
+.fm-responses button:first-child {
+  background: #ffe6a0;
+}
+.fm-responses button:last-child {
+  background: #d5ebff;
+}
+.fm-caption {
+  background: #ffe4a0;
+  border-radius: 20px;
+  padding: 0.5em 1em;
+}
+@container (max-width:890px) {
+  .fm-grid {
+    gap: 10px 6px;
+  }
+  .fm-grid button {
+    font-size: 15px;
+  }
+  .fm-choices button {
+    font-size: 16px;
+  }
+}
+@container (max-width:730px) {
+  .fm-layout {
+    grid-template-columns: 1fr;
+  }
+  .fm-scene {
+    width: min(92%, 330px);
+    justify-self: center;
+  }
+  .fm-stories .fm-scene {
+    width: min(100%, 440px);
+  }
+  .fm-grid,
+  .fm-choices {
+    max-width: 540px;
+  }
+  .fm-bar button,
+  .fm-actions button {
+    padding: 5px 9px;
+  }
+}
+@container (max-width:460px) {
+  .fm-stories .fm-scene {
+    width: min(100%, 320px);
+  }
+  .fm-bar {
+    gap: 7px;
+  }
+  .fm-bar strong {
+    font-size: 16px;
+    padding: 0;
+  }
+  .fm-grid svg {
+    max-height: 72px;
+  }
+  .fm-panel {
+    gap: 13px;
+  }
+  .fm-choices button {
+    font-size: 14px;
+  }
+}
+@container (max-width:340px) {
+  .fm-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

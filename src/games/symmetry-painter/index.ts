@@ -39,7 +39,7 @@ export function create(): Activity {
       if (a.startsWith('paint')) paint = Number(a.slice(5));
     },
     point(x, y, p, ctx) {
-      if (p === 'end') return;
+      if (p === 'end' || p === 'cancel') return;
       const xy = Math.round(x * 720) + ' ' + Math.round(y * 384);
       if (p === 'start') {
         lines.push({ d: 'M' + xy + 'l.1 0', width: brush, color: palette[paint]! });

@@ -35,7 +35,7 @@ export const discovery: GameSpec[] = [
   {
     id: 'dinosaur-dig',
     title: 'Dinosaur Dig',
-    categories: ['animals', 'prehistoric'],
+    categories: ['animals'],
     description: 'Uncover fossils, then fit the bones back together.',
     symbol: '🦴',
     create: dinosaurDig,
@@ -43,7 +43,7 @@ export const discovery: GameSpec[] = [
   {
     id: 'butterfly-garden',
     title: 'Butterfly Garden',
-    categories: ['animals', 'nature'],
+    categories: ['animals'],
     description: 'Grow a host plant and follow a hungry caterpillar.',
     symbol: '🦋',
     create: butterflyGarden,

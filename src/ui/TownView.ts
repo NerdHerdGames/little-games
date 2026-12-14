@@ -1,6 +1,6 @@
 import type { PreferencesValue } from '../core/Preferences';
 import type { GameLibrary, Shelf } from '../core/GameLibrary';
-import { CATEGORIES, MORE_PLACES, type TOWN, type GameDefinition } from '../games/registry';
+import { CATEGORIES, type TOWN, type GameDefinition } from '../games/registry';
 import './town.css';
 
 // Source coordinates in LittleGameTownScreen.png. Keep each building and its sign
@@ -70,7 +70,8 @@ export function townHome(muted: boolean): string {
       ${(Object.keys(buildings) as (keyof typeof TOWN)[]).map(destination).join('')}
     </nav>
     <nav class="town-shortcuts" aria-label="Shortcuts">
-      <button data-action="places"><span aria-hidden="true">🗺️</span>More Places</button>
+      <button data-action="relax"><svg aria-hidden="true" viewBox="0 0 64 64" fill="#70ddf4" stroke="currentColor" stroke-width="3"><circle cx="23" cy="39" r="19"/><circle cx="46" cy="15" r="12" fill="#9eeacf"/><circle cx="52" cy="44" r="8" fill="#e4b8fd"/><path d="M12 37Q13 30 20 28M40 14Q41 10 45 10" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="5"/></svg>${CATEGORIES.relax}</button>
+      <button data-action="feelings" aria-label="${CATEGORIES.feelings}"><svg aria-hidden="true" viewBox="0 0 64 64" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path fill="#ff8e9b" d="M32 58C-25 22 13 -8 32 15C51 -8 89 22 32 58Z"/><path fill="none" d="M21 25V28M43 25V28M25 35Q32 44 39 35"/></svg>Feelings</button>
       ${shortcuts.map(([action, name, rect]) => `<button data-action="${action}">${icon([...rect])}${name}</button>`).join('')}
     </nav>
   </div>`;
@@ -82,11 +83,10 @@ const labels = {
   recent: 'Recent',
   all: 'All Games',
   settings: 'Settings',
-  places:'More Places',
 };
 
-function heading(shelf: Shelf | 'settings'|'places', muted: boolean, more=false): string {
-  return `<header><button data-action="back" aria-label="Back to ${more?"more places":"town"}">${arrow}<span>${more?"Places":"Town"}</span></button>
+function heading(shelf: Shelf | 'settings', muted: boolean): string {
+  return `<header><button data-action="back" aria-label="Back to town">${arrow}<span>Town</span></button>
     <h1>${labels[shelf]}</h1><div>${sound(muted)}</div></header>`;
 }
 
@@ -112,7 +112,7 @@ function card(game: GameDefinition, favorite: boolean): string {
   </article>`;
 }
 
-export function gameShelf(shelf: Shelf, library: GameLibrary, muted: boolean,more=false): string {
+export function gameShelf(shelf: Shelf, library: GameLibrary, muted: boolean): string {
   const sections = library.sections(shelf);
   const empty =
     shelf === 'favorites'
@@ -126,19 +126,5 @@ export function gameShelf(shelf: Shelf, library: GameLibrary, muted: boolean,mor
         )
         .join('')
     : `<section class="town-options"><p>${empty}</p><button data-action="all">All Games</button></section>`;
-  return `<div class="town-page">${heading(shelf, muted,more)}${content}</div>`;
-}
-const scenes:Record<keyof typeof MORE_PLACES, [string,string,string]>={
- science:['⚗️','🔬','#89e4db'],vehicles:['🚂','🚦','#ffd487'],prehistoric:['🦕','🌋','#b0df84'],
- imagination:['🏰','🐉','#e1b7fb'],nature:['🌻','🦋','#d3ed79'],kitchen:['🥞','🧁','#ffbd9d'],
- stories:['📚','🪶','#f9cd79'],robots:['🤖','⚙️','#a5d7ff'],relax:['🫧','🍃','#97d9ea'],
- playground:['🏀','🪁','#ffa897'],feelings:['💛','😊','#ffbdd3'],body:['🦴','🫀','#a4e2ce'],
-};
-
-export function morePlaces(muted:boolean):string {
- return `<div class="town-page">${heading('places',muted)}<nav class="town-places" aria-label="More places">
- ${(Object.keys(MORE_PLACES) as (keyof typeof MORE_PLACES)[]).map(id=>{
- const [main,detail,color]=scenes[id];
- return `<button data-action="${id}" style="--place:${color}"><span aria-hidden="true">${main}<small>${detail}</small></span><strong>${MORE_PLACES[id]}</strong></button>`;
- }).join('')}</nav></div>`;
+  return `<div class="town-page">${heading(shelf, muted)}${content}</div>`;
 }

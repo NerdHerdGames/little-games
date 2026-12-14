@@ -74,7 +74,7 @@ export class GameLibrary {
       'astronaut-academy',
       'rocket-workshop',
       'star-collector',
-      'asteroid-patrol','mars-rover-mission','build-a-space-station','alien-habitat-designer','planet-creator',
+      'asteroid-patrol',
     ];
     return [
       {
