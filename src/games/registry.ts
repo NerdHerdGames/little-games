@@ -1,6 +1,11 @@
+import {discovery} from './discovery';
+import type {GameSpec} from '../core/Activity';
+import { engineering } from './engineering';
+import { creative } from './creative';
+import { adventures } from './adventures';
 import type { TouchControlProfile } from '../input/TouchControlProfile';
 
-export const CATEGORIES = {
+export const TOWN = {
   space: 'Space Station',
   art: 'Art Studio',
   music: 'Music Room',
@@ -12,6 +17,21 @@ export const CATEGORIES = {
   world: 'World Explorer',
 } as const;
 
+export const MORE_PLACES = {
+  science: 'Science Lab',
+  vehicles: 'Things That Go',
+  prehistoric: 'Prehistoric World',
+  imagination: 'Imagination Land',
+  nature: 'Nature Garden',
+  kitchen: 'Little Kitchen',
+  stories: 'Storybook Corner',
+  robots: 'Robot Lab',
+  relax: 'Relax & Play',
+  playground: 'Playground',
+  feelings: 'Me & My Feelings',
+  body: 'Inside My Body',
+} as const;
+export const CATEGORIES = {...TOWN, ...MORE_PLACES};
 export type CategoryId = keyof typeof CATEGORIES;
 
 export interface GameDefinition {
@@ -25,6 +45,8 @@ export interface GameDefinition {
   touchControls: TouchControlProfile;
   icon?: { key: string; path: string };
 }
+
+export const ACTIVITIES:readonly GameSpec[]=[...discovery,...engineering, ...creative,...adventures];
 
 export const GAMES: readonly GameDefinition[] = [
   {
@@ -40,7 +62,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'burger-stack',
-    categories: ['town'],
+    categories: ['town','kitchen'],
     title: 'Burger Stack',
     description: 'Read the order card and stack burger pieces from the bottom up.',
     sceneKey: 'BurgerStack',
@@ -314,4 +336,8 @@ export const GAMES: readonly GameDefinition[] = [
     accentColor: 0x58a6c7,
     symbol: '🚀',
   },
+  ...ACTIVITIES.map(({id,title,description,symbol,categories},i):GameDefinition=>({
+    id,title,description,symbol,categories,sceneKey:'Activity',touchControls:'none',
+    accentColor:[0xa4dfd0,0xffd687,0xf6b9aa,0x9ed4f3,0xd2bef6][i%5]!
+  }))
 ];

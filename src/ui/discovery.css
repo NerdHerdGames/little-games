@@ -1,0 +1,110 @@
+.ds-page {
+  display: grid;
+  gap: clamp(8px, 1.5vh, 20px);
+  max-width: 1400px;
+  margin-inline: auto;
+  width: 100%;
+  color: #183952;
+}
+.ds-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(246px, 1fr);
+  gap: clamp(10px, 1.6vw, 24px);
+  align-items: center;
+}
+.ds-stage {
+  display: grid;
+  min-width: 0;
+  justify-items: stretch;
+  gap: 12px;
+}
+.ds-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  background: #e7f7fc;
+  border: 3px solid #173853;
+  border-radius: 26px;
+  box-shadow: 0 5px 0 #173853;
+}
+.ds-page .ds-tools {
+  margin: 0;
+  display: flex;
+  align-items: stretch;
+  align-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ds-page .ds-tools button {
+  flex: 1 1 114px;
+  min-height: 64px;
+  max-width: 100%;
+  line-height: 1.15;
+}
+.ds-page .ds-tools button:only-child {
+  flex-basis: 100%;
+}
+.ds-page .ds-tools button[aria-pressed='true'] {
+  background: #aaf3cf;
+  outline: 3px dashed #225359;
+  outline-offset: -8px;
+}
+.ds-page .ds-tools button[aria-pressed='true']::before {
+  content: '✓ ';
+  font-size: 0.8em;
+}
+.ds-tools .ds-wide {
+  flex-basis: 100%;
+  font-weight: 800;
+  text-align: center;
+  font-size: clamp(18px, 2vw, 26px);
+  line-height: 1.22;
+}
+.ds-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ds-dots span {
+  border-radius: 50%;
+  background: #d0faf0;
+  border: 2px solid #26516a;
+  width: 30px;
+  height: 30px;
+  font-size: 20px;
+  font-weight: 900;
+  text-align: center;
+  line-height: 26px;
+}
+.ds-stage .ag-tools {
+  margin: 0;
+}
+.ds-page .ds-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ds-cols, 3), minmax(64px, 1fr));
+  gap: 9px;
+}
+.ds-page .ds-grid button {
+  min-height: 64px;
+  min-width: 64px;
+  padding: 3px;
+  font-size: clamp(24px, 3.5vw, 52px);
+}
+.ds-page .ds-grid button svg {
+  width: 100%;
+  height: auto;
+}
+.ds-page .ds-grid button[aria-pressed='true'] {
+  background: #98e9d7;
+}
+@media (max-width: 760px), (orientation: portrait) {
+  .ds-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-page .ds-tools button {
+    flex-grow: 1;
+  }
+}

@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { GameLibrary, type Shelf } from '../core/GameLibrary';
 import { goToScene } from '../core/SceneTransitions';
 import { actions, preferences } from '../core/services';
-import { CATEGORIES, GAMES, type GameDefinition } from '../games/registry';
+import { CATEGORIES, MORE_PLACES, GAMES, type GameDefinition } from '../games/registry';
 import { ActionMenu } from '../ui/ActionMenu';
-import { gameShelf, townHome, townSettings } from '../ui/TownView';
+import { gameShelf, morePlaces, townHome, townSettings } from '../ui/TownView';
 
 function isShelf(action: string): action is Shelf {
   return (
@@ -19,9 +19,10 @@ export class GameHubScene extends Phaser.Scene {
   private menu!: ActionMenu;
   private readonly library = new GameLibrary();
   // Phaser keeps this scene instance between games. A fresh app launch always starts in town.
-  private page: 'home' | 'settings' | Shelf = 'home';
+  private page: 'home' | 'settings' | 'places' | Shelf = 'home';
   private origin = '';
   private townScroll = 0;
+  private placesScroll = 0;
   private resumeAction = '';
   private resumeScroll = 0;
   private leaving = false;
@@ -49,8 +50,9 @@ export class GameHubScene extends Phaser.Scene {
     const root = this.menu.root;
     root.classList.toggle('town-still', reducedMotion);
     if (this.page === 'home') this.menu.setContent(townHome(muted));
+    else if(this.page==='places')this.menu.setContent(morePlaces(muted));
     else if (this.page === 'settings') this.menu.setContent(townSettings(preferences.current));
-    else this.menu.setContent(gameShelf(this.page, this.library, muted));
+    else this.menu.setContent(gameShelf(this.page, this.library, muted, Object.hasOwn(MORE_PLACES,this.page)));
     root.scrollTop = scroll;
     if (focus) {
       const target =
@@ -63,6 +65,11 @@ export class GameHubScene extends Phaser.Scene {
 
   private back(): void {
     if (this.page === 'home') return;
+    if(Object.hasOwn(MORE_PLACES,this.page)){
+      const selected=this.page;
+      this.page='places';
+      return this.render(selected,this.placesScroll);
+    }
     this.page = 'home';
     this.render(this.origin, this.townScroll);
   }
@@ -78,11 +85,12 @@ export class GameHubScene extends Phaser.Scene {
     if (action === 'surprise') {
       return this.play(GAMES[Math.floor(Math.random() * GAMES.length)]!, action);
     }
-    if (action === 'settings' || action === 'library' || isShelf(action)) {
+    if (action === 'places'||action === 'settings' || action === 'library' || isShelf(action)) {
       if (this.page === 'home') {
         this.origin = action;
         this.townScroll = root.scrollTop;
       }
+      if(this.page==='places')this.placesScroll=root.scrollTop;
       this.page = action === 'library' ? 'all' : action;
       return this.render('back');
     }
@@ -106,6 +114,6 @@ export class GameHubScene extends Phaser.Scene {
     this.resumeAction = action;
     this.resumeScroll = this.menu.root.scrollTop;
     this.library.recordPlay(game);
-    goToScene(this, game.sceneKey);
+    goToScene(this, game.sceneKey,game.sceneKey==='Activity'?{id:game.id}:undefined);
   }
 }
