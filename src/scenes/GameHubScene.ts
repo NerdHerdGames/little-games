@@ -1,151 +1,111 @@
 import Phaser from 'phaser';
+import { GameLibrary, type Shelf } from '../core/GameLibrary';
 import { goToScene } from '../core/SceneTransitions';
-import { actions } from '../core/services';
-import { GAMES } from '../games/registry';
-import { MenuFocus } from '../ui/MenuFocus';
-import { addButton } from '../ui/button';
-import { addCircularThumbnail } from '../ui/CircularThumbnail';
+import { actions, preferences } from '../core/services';
+import { CATEGORIES, GAMES, type GameDefinition } from '../games/registry';
+import { ActionMenu } from '../ui/ActionMenu';
+import { gameShelf, townHome, townSettings } from '../ui/TownView';
 
-const COLUMNS = 2;
-const PAGE_SIZE = 4;
+function isShelf(action: string): action is Shelf {
+  return (
+    Object.hasOwn(CATEGORIES, action) ||
+    action === 'all' ||
+    action === 'recent' ||
+    action === 'favorites'
+  );
+}
 
 export class GameHubScene extends Phaser.Scene {
-  private focus = new MenuFocus(GAMES.length);
-  private cards: Phaser.GameObjects.Container[] = [];
-  private status!: Phaser.GameObjects.Text;
-  private pageText!: Phaser.GameObjects.Text;
+  private menu!: ActionMenu;
+  private readonly library = new GameLibrary();
+  // Phaser keeps this scene instance between games. A fresh app launch always starts in town.
+  private page: 'home' | 'settings' | Shelf = 'home';
+  private origin = '';
+  private townScroll = 0;
+  private resumeAction = '';
+  private resumeScroll = 0;
+  private leaving = false;
+
   constructor() {
     super('GameHub');
   }
 
   create(): void {
-    this.cards = [];
-    this.cameras.main.setBackgroundColor('#f6f1df');
-    this.add
-      .text(640, 52, 'Little Games', {
-        fontFamily: 'Arial',
-        fontSize: '58px',
-        color: '#17324d',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    this.add
-      .text(640, 94, 'Choose a game to play', {
-        fontFamily: 'Arial',
-        fontSize: '27px',
-        color: '#46627a',
-      })
-      .setOrigin(0.5);
-    GAMES.forEach((game, index) => {
-      const pageIndex = index % PAGE_SIZE;
-      const page = Math.floor(index / PAGE_SIZE);
-      const itemsOnPage = Math.min(PAGE_SIZE, GAMES.length - page * PAGE_SIZE);
-      const column = pageIndex % COLUMNS;
-      const row = Math.floor(pageIndex / COLUMNS);
-      const x =
-        itemsOnPage % COLUMNS === 1 && pageIndex === itemsOnPage - 1 ? 640 : 350 + column * 580;
-      const y = 285 + row * 275;
-      const panel = this.add.rectangle(0, 0, 500, 235, 0xffffff).setStrokeStyle(6, 0x46627a);
-      const icon = this.add.circle(-165, -10, 70, game.accentColor).setStrokeStyle(5, 0x17324d);
-      const symbol = game.icon
-        ? addCircularThumbnail(this, game.icon.key, -165, -10)
-        : this.add
-            .text(-165, -12, game.symbol, {
-              fontFamily: 'Arial',
-              fontSize: '78px',
-              color: '#17324d',
-              fontStyle: 'bold',
-            })
-            .setOrigin(0.5);
-      const title = this.add
-        .text(-65, -70, game.title, {
-          fontFamily: 'Arial',
-          fontSize: '36px',
-          color: '#17324d',
-          fontStyle: 'bold',
-          wordWrap: { width: 300 },
-        })
-        .setOrigin(0, 0.5);
-      const description = this.add
-        .text(-65, 0, game.description, {
-          fontFamily: 'Arial',
-          fontSize: '21px',
-          color: '#46627a',
-          wordWrap: { width: 300 },
-          lineSpacing: 6,
-        })
-        .setOrigin(0, 0.5);
-      const play = this.add
-        .text(70, 82, 'Tap to Play', {
-          fontFamily: 'Arial',
-          fontSize: '24px',
-          color: '#17324d',
-          backgroundColor: '#ffd65a',
-          padding: { x: 20, y: 10 },
-          fontStyle: 'bold',
-        })
-        .setOrigin(0.5);
-      const card = this.add
-        .container(x, y, [panel, icon, symbol, title, description, play])
-        .setSize(500, 235)
-        .setInteractive({ useHandCursor: true });
-      card.on('pointerdown', () => {
-        this.focus.set(index);
-        this.refresh();
-      });
-      card.on('pointerup', () => this.activate());
-      this.cards.push(card);
-    });
-    this.status = this.add
-      .text(640, 125, '', {
-        fontFamily: 'Arial',
-        fontSize: '20px',
-        color: '#17324d',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    this.pageText = this.add
-      .text(640, 150, '', { fontFamily: 'Arial', fontSize: '20px', color: '#46627a' })
-      .setOrigin(0.5);
-    if (GAMES.length > PAGE_SIZE) {
-      addButton(this, 155, 110, 'Previous Page', () => this.changePage(-1), 250);
-      addButton(this, 1125, 110, 'Next Page', () => this.changePage(1), 250);
-    }
-    this.refresh();
+    this.leaving = false;
+    this.menu = new ActionMenu(actions, 'town-hub', 'Little Games');
+    this.render(this.resumeAction, this.resumeScroll);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.menu.destroy());
   }
 
   update(): void {
-    if (actions.wasPressed('moveRight') || actions.wasPressed('moveDown')) {
-      this.focus.next();
-      this.refresh();
-    }
-    if (actions.wasPressed('moveLeft') || actions.wasPressed('moveUp')) {
-      this.focus.previous();
-      this.refresh();
-    }
-    if (actions.wasPressed('confirm') || actions.wasPressed('primaryAction')) this.activate();
-  }
-  private activate(): void {
-    const game = GAMES[this.focus.current];
-    if (game) goToScene(this, game.sceneKey);
-  }
-  private refresh(): void {
-    const page = Math.floor(this.focus.current / PAGE_SIZE);
-    this.cards.forEach((card, index) => {
-      card.setVisible(Math.floor(index / PAGE_SIZE) === page);
-      card.setScale(index === this.focus.current ? 1.04 : 1);
-    });
-    this.status.setText(`Selected: ${GAMES[this.focus.current]?.title ?? 'Game'}`);
-    this.pageText.setText(
-      GAMES.length > PAGE_SIZE ? `Page ${page + 1} of ${Math.ceil(GAMES.length / PAGE_SIZE)}` : '',
-    );
+    if (this.leaving) return;
+    if (actions.wasPressed('cancel')) return this.back();
+    const action = this.menu.readActivation();
+    if (action) this.activate(action);
   }
 
-  private changePage(direction: -1 | 1): void {
-    const pages = Math.ceil(GAMES.length / PAGE_SIZE);
-    const current = Math.floor(this.focus.current / PAGE_SIZE);
-    const page = (current + direction + pages) % pages;
-    this.focus.set(Math.min(page * PAGE_SIZE, GAMES.length - 1));
-    this.refresh();
+  private render(focus = '', scroll = 0): void {
+    const { muted, reducedMotion } = preferences.current;
+    const root = this.menu.root;
+    root.classList.toggle('town-still', reducedMotion);
+    if (this.page === 'home') this.menu.setContent(townHome(muted));
+    else if (this.page === 'settings') this.menu.setContent(townSettings(preferences.current));
+    else this.menu.setContent(gameShelf(this.page, this.library, muted));
+    root.scrollTop = scroll;
+    if (focus) {
+      const target =
+        root.querySelector<HTMLButtonElement>(`[data-action="${focus}"]`) ??
+        root.querySelector('button');
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  private back(): void {
+    if (this.page === 'home') return;
+    this.page = 'home';
+    this.render(this.origin, this.townScroll);
+  }
+
+  private activate(action: string): void {
+    const root = this.menu.root;
+    if (action === 'back') return this.back();
+    if (action === 'mute' || action === 'mute-setting' || action === 'motion') {
+      if (action === 'motion') preferences.toggleReducedMotion();
+      else preferences.toggleMute();
+      return this.render(action, root.scrollTop);
+    }
+    if (action === 'surprise') {
+      return this.play(GAMES[Math.floor(Math.random() * GAMES.length)]!, action);
+    }
+    if (action === 'settings' || action === 'library' || isShelf(action)) {
+      if (this.page === 'home') {
+        this.origin = action;
+        this.townScroll = root.scrollTop;
+      }
+      this.page = action === 'library' ? 'all' : action;
+      return this.render('back');
+    }
+
+    const [operation, id] = action.split(':');
+    const game = GAMES.find((candidate) => candidate.id === id);
+    if (!game) return;
+    if (operation === 'play') return this.play(game, action);
+    if (operation === 'star') {
+      this.library.toggleFavorite(game);
+      if (this.page === 'favorites') return this.render('back');
+      root
+        .querySelector(`[data-action="${action}"]`)
+        ?.setAttribute('aria-pressed', String(this.library.isFavorite(game)));
+    }
+  }
+
+  private play(game: GameDefinition, action: string): void {
+    this.leaving = true;
+    this.menu.root.inert = true;
+    this.resumeAction = action;
+    this.resumeScroll = this.menu.root.scrollTop;
+    this.library.recordPlay(game);
+    goToScene(this, game.sceneKey);
   }
 }
