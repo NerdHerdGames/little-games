@@ -1,13 +1,13 @@
 import type { PreferencesValue } from '../core/Preferences';
 import type { GameLibrary, Shelf } from '../core/GameLibrary';
-import { CATEGORIES, type CategoryId, type GameDefinition } from '../games/registry';
+import { CATEGORIES, MORE_PLACES, type TOWN, type GameDefinition } from '../games/registry';
 import './town.css';
 
 // Source coordinates in LittleGameTownScreen.png. Keep each building and its sign
 // in one target. The same bounds supply the individual tiles on narrow screens.
 type Rect = [x: number, y: number, width: number, height: number];
 const map: Rect = [16, 112, 1640, 728];
-const buildings: Record<CategoryId, Rect> = {
+const buildings: Record<keyof typeof TOWN, Rect> = {
   space: [185, 122, 368, 252],
   art: [635, 122, 396, 252],
   music: [1100, 122, 336, 250],
@@ -27,7 +27,7 @@ function artwork([x, y, width, height]: Rect): string {
     --ratio:${width}/${height}`;
 }
 
-function destination(id: CategoryId): string {
+function destination(id: keyof typeof TOWN): string {
   const rect = buildings[id];
   const [x, y, w, h] = rect;
   const bounds = `left:${(100 * (x - map[0])) / map[2]}%;top:${(100 * (y - map[1])) / map[3]}%;
@@ -67,9 +67,10 @@ export function townHome(muted: boolean): string {
       <div><button data-action="settings" aria-label="Settings">${icon([1482, 30, 46, 46])}</button>${sound(muted)}</div>
     </header>
     <nav aria-label="Explore the town" class="town-map town-art" style="${artwork(map)}">
-      ${(Object.keys(buildings) as CategoryId[]).map(destination).join('')}
+      ${(Object.keys(buildings) as (keyof typeof TOWN)[]).map(destination).join('')}
     </nav>
     <nav class="town-shortcuts" aria-label="Shortcuts">
+      <button data-action="places"><span aria-hidden="true">🗺️</span>More Places</button>
       ${shortcuts.map(([action, name, rect]) => `<button data-action="${action}">${icon([...rect])}${name}</button>`).join('')}
     </nav>
   </div>`;
@@ -81,10 +82,11 @@ const labels = {
   recent: 'Recent',
   all: 'All Games',
   settings: 'Settings',
+  places:'More Places',
 };
 
-function heading(shelf: Shelf | 'settings', muted: boolean): string {
-  return `<header><button data-action="back" aria-label="Back to town">${arrow}<span>Town</span></button>
+function heading(shelf: Shelf | 'settings'|'places', muted: boolean, more=false): string {
+  return `<header><button data-action="back" aria-label="Back to ${more?"more places":"town"}">${arrow}<span>${more?"Places":"Town"}</span></button>
     <h1>${labels[shelf]}</h1><div>${sound(muted)}</div></header>`;
 }
 
@@ -110,7 +112,7 @@ function card(game: GameDefinition, favorite: boolean): string {
   </article>`;
 }
 
-export function gameShelf(shelf: Shelf, library: GameLibrary, muted: boolean): string {
+export function gameShelf(shelf: Shelf, library: GameLibrary, muted: boolean,more=false): string {
   const sections = library.sections(shelf);
   const empty =
     shelf === 'favorites'
@@ -124,5 +126,19 @@ export function gameShelf(shelf: Shelf, library: GameLibrary, muted: boolean): s
         )
         .join('')
     : `<section class="town-options"><p>${empty}</p><button data-action="all">All Games</button></section>`;
-  return `<div class="town-page">${heading(shelf, muted)}${content}</div>`;
+  return `<div class="town-page">${heading(shelf, muted,more)}${content}</div>`;
+}
+const scenes:Record<keyof typeof MORE_PLACES, [string,string,string]>={
+ science:['⚗️','🔬','#89e4db'],vehicles:['🚂','🚦','#ffd487'],prehistoric:['🦕','🌋','#b0df84'],
+ imagination:['🏰','🐉','#e1b7fb'],nature:['🌻','🦋','#d3ed79'],kitchen:['🥞','🧁','#ffbd9d'],
+ stories:['📚','🪶','#f9cd79'],robots:['🤖','⚙️','#a5d7ff'],relax:['🫧','🍃','#97d9ea'],
+ playground:['🏀','🪁','#ffa897'],feelings:['💛','😊','#ffbdd3'],body:['🦴','🫀','#a4e2ce'],
+};
+
+export function morePlaces(muted:boolean):string {
+ return `<div class="town-page">${heading('places',muted)}<nav class="town-places" aria-label="More places">
+ ${(Object.keys(MORE_PLACES) as (keyof typeof MORE_PLACES)[]).map(id=>{
+ const [main,detail,color]=scenes[id];
+ return `<button data-action="${id}" style="--place:${color}"><span aria-hidden="true">${main}<small>${detail}</small></span><strong>${MORE_PLACES[id]}</strong></button>`;
+ }).join('')}</nav></div>`;
 }

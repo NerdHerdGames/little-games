@@ -1,3 +1,4 @@
+import { ActivityScene } from './scenes/ActivityScene';
 import Phaser from 'phaser';
 import { registerSW } from 'virtual:pwa-register';
 import { initializeFeedbackAudio } from './accessibility/FeedbackTone';
@@ -65,6 +66,7 @@ const game = new Phaser.Game({
   scene: [
     BootScene,
     GameHubScene,
+    ActivityScene,
     ColorLabScene,
     BurgerStackScene,
     MarbleRunScene,

@@ -140,12 +140,12 @@
 }
 .town-shortcuts {
   display: grid;
-  width: 84%;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2.5cqw;
+  width: 98%;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.4cqw;
   margin: 0 auto;
   padding: max(6px, 0.68cqw) 0 max(10px, 0.65cqw);
-  font-size: clamp(16px, 2.04cqw, 46px);
+  font-size: clamp(16px, 1.88cqw, 46px);
 }
 .town-shortcuts button {
   min-height: max(64px, 4.8cqw);
@@ -381,3 +381,13 @@
     font-size: 15px;
   }
 }
+.town-shortcuts button[data-action=places]{background:#fff0a8}
+.town-shortcuts [data-action=places] span{font-size:1.56em}
+.town-places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.6vw,25px)}
+.town-places button{flex-direction:column;overflow:hidden;padding:0;gap:0;justify-content:start}
+.town-places button span{display:block;width:100%;font-size:clamp(50px,min(6vw,10vh),100px);line-height:1.45;background:radial-gradient(ellipse at 70% 135%, #fffaed99 0 40%,transparent 41%),radial-gradient(ellipse at 20% 140%,#fffaed77 0 42%,transparent 43%),var(--place)}
+.town-places small{font-size:.56em;margin-left:-.2em}
+.town-places strong {padding:10px 4px;margin:auto;font-size:clamp(17px,1.9vw,27px)}
+@container(max-width:950px){.town-places{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:759px){.town-shortcuts [data-action=places]{grid-column:1/-1}}
+@container(max-width:620px){.town-places{grid-template-columns:repeat(2,minmax(0,1fr))}}
