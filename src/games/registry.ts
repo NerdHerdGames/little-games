@@ -1,6 +1,21 @@
 import type { TouchControlProfile } from '../input/TouchControlProfile';
 
+export const CATEGORIES = {
+  space: 'Space Station',
+  art: 'Art Studio',
+  music: 'Music Room',
+  animals: 'Animal Kingdom',
+  town: 'Little Town',
+  building: 'Builder’s Workshop',
+  puzzles: 'Puzzle Corner',
+  learning: 'Learning Lab',
+  world: 'World Explorer',
+} as const;
+
+export type CategoryId = keyof typeof CATEGORIES;
+
 export interface GameDefinition {
+  categories: readonly CategoryId[];
   id: string;
   title: string;
   description: string;
@@ -14,6 +29,7 @@ export interface GameDefinition {
 export const GAMES: readonly GameDefinition[] = [
   {
     id: 'color-lab',
+    categories: ['art', 'learning'],
     title: 'Color Lab',
     description: 'Mix paints, build a color wheel, and paint a seaside town!',
     sceneKey: 'ColorLab',
@@ -24,6 +40,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'burger-stack',
+    categories: ['town'],
     title: 'Burger Stack',
     description: 'Read the order card and stack burger pieces from the bottom up.',
     sceneKey: 'BurgerStack',
@@ -33,6 +50,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'marble-run',
+    categories: ['building'],
     title: 'Marble Run Builder',
     description: 'Snap a track together, roll colorful marbles, and try your own ideas.',
     sceneKey: 'MarbleRun',
@@ -43,6 +61,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'paint-by-numbers',
+    categories: ['art'],
     title: 'Paint by Numbers',
     description: 'Choose a picture and brush matching colors into numbered sections.',
     sceneKey: 'PaintByNumbers',
@@ -52,6 +71,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'alphabet-tracing',
+    categories: ['learning'],
     title: 'Alphabet Trail',
     description: 'Hear letter names and sounds, then trace every letter from A to Z.',
     sceneKey: 'AlphabetTracing',
@@ -65,6 +85,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'drum-simulator',
+    categories: ['music'],
     title: 'Drum Simulator',
     description: 'Tap a seven-piece drum kit and try a rhythm at your own pace.',
     sceneKey: 'DrumSimulator',
@@ -74,6 +95,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'piano-player',
+    categories: ['music'],
     title: 'Piano Player',
     description: 'Play colorful piano keys and follow a song, one note at a time.',
     sceneKey: 'PianoPlayer',
@@ -83,6 +105,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'xylophone-player',
+    categories: ['music'],
     title: 'Xylophone Player',
     description: 'Tap eight colorful bars and follow little tunes at your own pace.',
     sceneKey: 'XylophonePlayer',
@@ -96,6 +119,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'moon-phases',
+    categories: ['space', 'puzzles'],
     title: 'Moon Phases Puzzle',
     description: 'Drag eight Moon phases into their places in the lunar cycle.',
     sceneKey: 'MoonPhases',
@@ -105,6 +129,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'astronaut-academy',
+    categories: ['space'],
     title: 'Astronaut Academy',
     description: 'Suit up, work as a team, and explore life in space.',
     sceneKey: 'AstronautAcademy',
@@ -118,6 +143,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'states-puzzle',
+    categories: ['puzzles', 'world'],
     title: 'United States Puzzle',
     description: 'Drag colorful, labeled states into their places on the map.',
     sceneKey: 'StatesPuzzle',
@@ -127,6 +153,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'solar-orbit-explorer',
+    categories: ['space'],
     title: 'Sun & Planet Explorer',
     description: 'Turn a 3D solar system and watch eight planets orbit the Sun.',
     sceneKey: 'SolarOrbitExplorer',
@@ -137,6 +164,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'moon-explorer',
+    categories: ['space'],
     title: 'Moon Explorer',
     description: 'Pick a world and explore it with all of its moons in 3D.',
     sceneKey: 'MoonExplorer',
@@ -150,6 +178,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'rocket-workshop',
+    categories: ['space', 'building'],
     title: 'Rocket Workshop',
     description: 'Build your own rocket, pick a planet, and watch it fly!',
     sceneKey: 'RocketWorkshop',
@@ -163,6 +192,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'star-collector',
+    categories: ['space'],
     title: 'Star Collector',
     description: 'Move around and collect five friendly stars.',
     sceneKey: 'StarCollector',
@@ -172,6 +202,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'dwarf-planet-explorer',
+    categories: ['space'],
     title: 'Dwarf Planet Explorer',
     description: 'Explore five little worlds and earn planet badges.',
     sceneKey: 'MainMenu',
@@ -181,6 +212,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'solar-system-telescope',
+    categories: ['space'],
     title: 'Solar System Telescope',
     description: 'Discover the Sun, eight planets, and five little worlds.',
     sceneKey: 'SolarSystemExplorer',
@@ -190,6 +222,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'fish-tank-quiz',
+    categories: ['animals'],
     title: 'Fish Tank Quiz',
     description: 'Answer friendly questions and fill a swimming fish tank.',
     sceneKey: 'FishTankQuiz',
@@ -199,6 +232,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'planet-fact-match',
+    categories: ['space', 'puzzles'],
     title: 'Planet Fact Match',
     description: 'Drag each planet to the fact it matches and earn eight stars.',
     sceneKey: 'PlanetFactMatch',
@@ -208,6 +242,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'dwarf-planet-fact-match',
+    categories: ['space', 'puzzles'],
     title: 'Dwarf Planet Fact Match',
     description: 'Match five little worlds with their space facts.',
     sceneKey: 'DwarfFactMatch',
@@ -217,6 +252,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'solar-system-order',
+    categories: ['space', 'puzzles'],
     title: 'Solar System Order',
     description: 'Place the Sun, planets, and little worlds in distance order.',
     sceneKey: 'SolarSystemOrder',
@@ -226,6 +262,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'solar-system-puzzle',
+    categories: ['space', 'puzzles'],
     title: 'Solar System Puzzle',
     description: 'Drag eight planets and five dwarf planets into a flat orbit map.',
     sceneKey: 'SolarSystemPuzzle',
@@ -235,6 +272,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'fish-shape-match',
+    categories: ['animals', 'puzzles', 'learning'],
     title: 'Fish Shape Match',
     description: 'Find circle, square, and triangle fish in three bright colors.',
     sceneKey: 'FishShapeMatch',
@@ -244,6 +282,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'shape-flip-match',
+    categories: ['puzzles', 'learning'],
     title: 'Shape Flip Match',
     description: 'Flip cards and match colorful circles, squares, and triangles.',
     sceneKey: 'ShapeFlipMatch',
@@ -253,6 +292,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'tractor-trailer-trip',
+    categories: ['animals', 'town'],
     title: 'Tractor Trailer Trip',
     description: 'Drive a tractor and help three farm animals climb aboard.',
     sceneKey: 'TractorTrailer',
@@ -266,6 +306,7 @@ export const GAMES: readonly GameDefinition[] = [
   },
   {
     id: 'asteroid-patrol',
+    categories: ['space'],
     title: 'Asteroid Patrol',
     description: 'Guide a spaceship and gently clear five waves of space rocks.',
     sceneKey: 'AsteroidPatrol',
