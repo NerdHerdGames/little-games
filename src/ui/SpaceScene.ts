@@ -1,9 +1,10 @@
+import { fitCanvasHeader } from './CanvasHeader';
 import Phaser from 'phaser';
 import { stopSpeaking } from '../accessibility/Speech';
 import { actions, preferences } from '../core/services';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config/settings';
 import { ActionMenu } from './ActionMenu';
-import { spaceHeader, syncSpaceHeader, spaceBoardOffset } from './SpaceHeader';
+import { spaceHeader, syncSpaceHeader } from './SpaceHeader';
 
 interface SpaceOptions {
   instruction?: string;
@@ -31,19 +32,7 @@ export function addSpaceHeader(scene: Phaser.Scene, title: string, options: Spac
   sync();
   window.addEventListener('preferenceschange', sync);
 
-  // The first 93 design pixels are reserved for the header. Fit the remaining
-  // board below it even when the header wraps on narrower tablets.
-  const game = scene.game.canvas.parentElement!;
-  const fit = () => {
-    const top = spaceBoardOffset(game.parentElement!.clientHeight, menu.root.offsetHeight);
-    game.style.top = top + 'px';
-    if (scene.scale.getParentBounds()) scene.scale.refresh();
-  };
-  const observer = new ResizeObserver(fit);
-  observer.observe(menu.root);
-  observer.observe(game.parentElement!);
-  fit();
-
+  fitCanvasHeader(scene, menu.root, 93);
   // Leave directional and confirm actions to the current mission's focus system.
   const tool = menu.root.querySelector<HTMLButtonElement>('[data-action="tool"]');
   const update = () => {
@@ -59,9 +48,6 @@ export function addSpaceHeader(scene: Phaser.Scene, title: string, options: Spac
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     scene.events.off(Phaser.Scenes.Events.PRE_UPDATE, update);
     window.removeEventListener('preferenceschange', sync);
-    observer.disconnect();
-    game.style.removeProperty('top');
-    if (scene.scale.getParentBounds()) scene.scale.refresh();
     menu.destroy();
   });
   return { score, instruction, tool };

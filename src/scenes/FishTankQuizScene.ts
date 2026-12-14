@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { playPlacementTone } from '../accessibility/FeedbackTone';
 import { speak, stopSpeaking } from '../accessibility/Speech';
-import { actions, preferences } from '../core/services';
+import { preferences } from '../core/services';
 import {
   answerFishQuestion,
   createFishTankState,
@@ -9,9 +9,9 @@ import {
   type FishTankState,
   type SeaAnimalId,
 } from '../games/fish-tank/rules';
-import { addButton } from '../ui/button';
+import { ColorGameUI, typeface, colorPanel, colorBadge, ink } from '../ui/ColorGameUI';
 import { enableDragPlacement } from '../ui/DragPlacement';
-import { MenuFocus } from '../ui/MenuFocus';
+
 import { enableTapSelection } from '../ui/TapSelection';
 
 const TANK = { left: 340, right: 1240, top: 120, bottom: 650 } as const;
@@ -103,17 +103,14 @@ interface SwimmingAnimal {
 }
 
 export class FishTankQuizScene extends Phaser.Scene {
+  private ui!: ColorGameUI;
   private state: FishTankState = createFishTankState();
   private animals: SwimmingAnimal[] = [];
   private pending: SwimmingAnimal | undefined;
-  private quizPanel: Phaser.GameObjects.Container | undefined;
-  private answerButtons: Phaser.GameObjects.Container[] = [];
-  private answerFocus = new MenuFocus(3);
-  private answerFocusMarker: Phaser.GameObjects.Text | undefined;
-  private quizFeedback: Phaser.GameObjects.Text | undefined;
+
+  private instructions!: Phaser.GameObjects.Text;
   private progressText!: Phaser.GameObjects.Text;
   private selectedNameText!: Phaser.GameObjects.Text;
-  private completionObjects: Array<Phaser.GameObjects.Text | Phaser.GameObjects.Container> = [];
 
   constructor() {
     super('FishTankQuiz');
@@ -130,58 +127,68 @@ export class FishTankQuizScene extends Phaser.Scene {
     this.state = createFishTankState();
     this.animals = [];
     this.pending = undefined;
-    this.quizPanel = undefined;
-    this.completionObjects = [];
+
     this.registerAnimalFrames();
     this.registerAnimalAnimations();
-    this.cameras.main.setBackgroundColor('#dff5f2');
-    this.add.text(25, 20, 'Fish Tank Quiz', {
-      fontFamily: 'Arial',
-      fontSize: '40px',
-      color: '#17324d',
-      fontStyle: 'bold',
-    });
-    this.add.text(25, 70, 'Drag an animal into the tank, then answer its question!', {
-      fontFamily: 'Arial',
-      fontSize: '20px',
-      color: '#365c70',
-      wordWrap: { width: 290 },
-    });
-    addButton(this, 1120, 65, 'Game Library', () => this.returnToLibrary(), 250);
-    addButton(this, 430, 65, 'Watch Tank', () => this.watchFullTank(), 200);
+
+    this.ui = new ColorGameUI(
+      this,
+      'Fish Tank Quiz',
+      colorBadge(
+        '#b8d9ff',
+        '<path d="M11 23h42l-4 19q-2 8-17 8T15 42Z" fill="white"/><path d="M14 32q9-5 18 0t18 0l-2 10q-15 14-32 0Z" fill="#75dae3" stroke="none"/><ellipse cx="34" cy="35" rx="10" ry="7" fill="#ffae63"/><path fill="#ffda54" d="M24 35 17 30v10Z"/><circle cx="39" cy="34" r="1"/><circle cx="44" cy="17" r="3" fill="white"/>',
+      ),
+      { label: 'Watch Tank', run: () => this.watchFullTank() },
+    );
+    colorPanel(this, 790, 385, 916, 546, 0xa3eadc, 24).setDepth(-21);
+
     this.add
       .image(790, 385, FISH_TANK_BACKGROUND_TEXTURE)
       .setDisplaySize(TANK.right - TANK.left, TANK.bottom - TANK.top)
       .setDepth(-20);
-    this.add.rectangle(790, 385, 900, 530).setStrokeStyle(12, 0x175d7a).setFillStyle(0, 0);
-    this.progressText = this.add
-      .text(680, 92, '', {
-        fontFamily: 'Arial',
+
+    this.add.graphics().lineStyle(3, ink).strokeRoundedRect(340, 120, 900, 530, 18);
+    this.instructions = this.add
+      .text(167, 596, 'Drag an animal into the tank to start a quiz.', {
+        ...typeface,
         fontSize: '22px',
-        color: '#17324d',
-        fontStyle: 'bold',
+        align: 'center',
+        wordWrap: { width: 286 },
+      })
+      .setOrigin(0.5);
+    colorPanel(this, 167, 665, 294, 54, 0xa3eadc, 20);
+
+    this.progressText = this.add
+      .text(167, 665, '', {
+        ...typeface,
+        fontSize: '22px',
       })
       .setOrigin(0.5);
     this.selectedNameText = this.add
-      .text(990, 92, 'Tap a swimming animal', {
-        fontFamily: 'Arial',
+      .text(790, 688, 'Tap a swimming animal to hear its name.', {
+        ...typeface,
         fontSize: '20px',
-        color: '#365c70',
-        fontStyle: 'bold',
       })
       .setOrigin(0.5);
     SEA_ANIMALS.forEach((animal, index) => {
       const x = index % 2 === 0 ? 90 : 245;
-      const y = 185 + Math.floor(index / 2) * 145;
+      const y = 181 + Math.floor(index / 2) * 150;
+      const tints = [0xffda85, 0xb8d9ff, 0xffbabe, 0xa3eadc, 0xc5edb0, 0xdfcdff];
+      colorPanel(this, x, y + 10, 136, 130, tints[index]!, 20);
+      this.add
+        .graphics()
+        .fillStyle(0xffffff)
+        .fillRoundedRect(x - 66, y + 35, 132, 38, { tl: 0, tr: 0, bl: 17, br: 17 })
+        .lineStyle(3, ink)
+        .lineBetween(x - 67, y + 35, x + 67, y + 35);
+
       const display = this.createAnimal(animal.id, x, y).setDepth(10);
       const label = this.add
-        .text(x, y + 58, animal.name, {
-          fontFamily: 'Arial',
-          fontSize: '17px',
-          color: '#17324d',
-          fontStyle: 'bold',
+        .text(x, y + 54, animal.name, {
+          ...typeface,
+          fontSize: '16px',
           align: 'center',
-          wordWrap: { width: 140 },
+          wordWrap: { width: 127 },
         })
         .setOrigin(0.5);
       const cleanupDrag = enableDragPlacement(this, display, {
@@ -212,21 +219,7 @@ export class FishTankQuizScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    if (this.pending) {
-      if (actions.wasPressed('moveDown') || actions.wasPressed('moveRight')) {
-        this.answerFocus.next();
-        this.refreshAnswerFocus();
-      }
-      if (actions.wasPressed('moveUp') || actions.wasPressed('moveLeft')) {
-        this.answerFocus.previous();
-        this.refreshAnswerFocus();
-      }
-      if (actions.wasPressed('confirm') || actions.wasPressed('primaryAction'))
-        this.chooseAnswer(this.answerFocus.current);
-      if (actions.wasPressed('cancel')) this.cancelQuestion();
-      return;
-    }
-    if (actions.wasPressed('cancel')) this.returnToLibrary();
+    if (this.ui.update()) return;
     this.updateSwimming(Math.min(delta, 40));
   }
 
@@ -246,67 +239,18 @@ export class FishTankQuizScene extends Phaser.Scene {
 
   private openQuestion(animal: SwimmingAnimal): void {
     this.pending = animal;
-    this.answerFocus = new MenuFocus(3);
-    const data = SEA_ANIMALS.find(({ id }) => id === animal.id);
-    if (!data) throw new Error(`Question data was not found for ${animal.id}.`);
-    const shade = this.add.rectangle(0, 0, 1280, 720, 0x092638, 0.87).setOrigin(0).setInteractive();
-    const panel = this.add.rectangle(640, 350, 780, 540, 0xf9fcf7).setStrokeStyle(8, 0x2f7188);
-    const title = this.add
-      .text(640, 145, `A question about the ${data.name}`, {
-        fontFamily: 'Arial',
-        fontSize: '28px',
-        color: '#17324d',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    const question = this.add
-      .text(640, 205, data.question, {
-        fontFamily: 'Arial',
-        fontSize: '31px',
-        color: '#17324d',
-        fontStyle: 'bold',
-        align: 'center',
-        wordWrap: { width: 680 },
-      })
-      .setOrigin(0.5);
-    this.answerButtons = data.choices.map((choice, index) =>
-      addButton(this, 640, 300 + index * 92, choice, () => this.chooseAnswer(index), 590),
+    const data = SEA_ANIMALS.find(({ id }) => id === animal.id)!;
+    this.ui.showDialog(
+      data.question,
+      data.choices.map((label, index) => ({ label, run: () => this.chooseAnswer(index) })),
+      { name: data.name, cancel: () => this.cancelQuestion() },
     );
-    this.answerFocusMarker = this.add
-      .text(320, 300, '▶', {
-        fontFamily: 'Arial',
-        fontSize: '30px',
-        color: '#17324d',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    this.quizFeedback = this.add
-      .text(640, 585, 'Choose one answer.', {
-        fontFamily: 'Arial',
-        fontSize: '22px',
-        color: '#365c70',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    this.quizPanel = this.add
-      .container(0, 0, [
-        shade,
-        panel,
-        title,
-        question,
-        ...this.answerButtons,
-        this.answerFocusMarker,
-        this.quizFeedback,
-      ])
-      .setDepth(100);
-    this.refreshAnswerFocus();
   }
-
   private chooseAnswer(choiceIndex: number): void {
     if (!this.pending) return;
     const result = answerFishQuestion(this.state, this.pending.id, choiceIndex);
     if (!result.correct) {
-      this.quizFeedback?.setText('Good try! Choose another answer.');
+      this.ui.feedback('Good try! Choose another answer.');
       return;
     }
     this.state = result.state;
@@ -317,10 +261,7 @@ export class FishTankQuizScene extends Phaser.Scene {
     this.startTankAnimation(released);
     this.enableAnimalTap(released);
     this.pending = undefined;
-    this.quizPanel?.destroy();
-    this.quizPanel = undefined;
-    this.answerButtons = [];
-    this.answerFocusMarker = undefined;
+    this.ui.closeDialog();
     playPlacementTone(preferences.current.muted);
     this.refreshProgress();
     if (this.state.complete) this.completeGame();
@@ -330,10 +271,7 @@ export class FishTankQuizScene extends Phaser.Scene {
     if (!this.pending) return;
     this.pending.display.setPosition(this.pending.startX, this.pending.startY).setDepth(10);
     this.pending = undefined;
-    this.quizPanel?.destroy();
-    this.quizPanel = undefined;
-    this.answerButtons = [];
-    this.answerFocusMarker = undefined;
+    this.ui.closeDialog();
   }
 
   private updateSwimming(delta: number): void {
@@ -363,13 +301,13 @@ export class FishTankQuizScene extends Phaser.Scene {
   }
 
   private refreshProgress(): void {
-    this.progressText.setText(`Animals in the tank: ${this.state.released.length} of 6`);
+    if (this.state.complete) this.instructions.setText('All six animals are swimming!');
+    this.progressText.setText(`In the tank: ${this.state.released.length} of 6`);
   }
 
   private watchFullTank(): void {
     if (this.pending) this.cancelQuestion();
-    this.completionObjects.forEach((object) => object.destroy());
-    this.completionObjects = [];
+    this.ui.closeDialog();
     SEA_ANIMALS.forEach((data, index) => {
       const animal = this.animals.find(({ id }) => id === data.id);
       if (!animal || animal.released) return;
@@ -391,70 +329,19 @@ export class FishTankQuizScene extends Phaser.Scene {
     animal.cleanupTap = enableTapSelection(this, animal.display, () => {
       const data = SEA_ANIMALS.find(({ id }) => id === animal.id);
       if (!data) return;
-      for (const item of this.animals) item.label.setColor('#17324d').setScale(1);
-      animal.label.setColor('#a43d62').setScale(1.14);
+      for (const item of this.animals) item.label.setColor('#193550').setScale(1);
+      animal.label.setColor('#a43d62');
       this.selectedNameText.setText(`This is the ${data.name}`);
       speak(data.name, preferences.current.muted);
     });
   }
-  private refreshAnswerFocus(): void {
-    this.answerButtons.forEach((button) => button.setScale(1));
-    this.answerFocusMarker?.setY(300 + this.answerFocus.current * 92);
-  }
-
   private completeGame(): void {
-    const message = this.add
-      .text(790, 300, 'Your fish tank is full of ocean friends!', {
-        fontFamily: 'Arial',
-        fontSize: '38px',
-        color: '#17324d',
-        backgroundColor: '#fff4c2',
-        padding: { x: 25, y: 18 },
-        fontStyle: 'bold',
-        align: 'center',
-        wordWrap: { width: 650 },
-      })
-      .setOrigin(0.5)
-      .setDepth(40);
-    if (!preferences.current.reducedMotion)
-      this.tweens.add({ targets: message, scale: 1.05, duration: 500, yoyo: true });
-    const watch = addButton(
-      this,
-      530,
-      420,
-      'Watch Tank',
-      () => {
-        this.completionObjects.forEach((object) => object.setVisible(false));
-      },
-      220,
-    ).setDepth(41);
-    const replay = addButton(
-      this,
-      790,
-      420,
-      'Play Again',
-      () => this.scene.restart(),
-      220,
-    ).setDepth(41);
-    const library = addButton(
-      this,
-      1050,
-      420,
-      'Game Library',
-      () => this.returnToLibrary(),
-      220,
-    ).setDepth(41);
-    this.completionObjects = [message, watch, replay, library];
-  }
-
-  private returnToLibrary(): void {
-    stopSpeaking();
-    this.scene.start('GameHub');
+    this.ui.complete('Your fish tank is full of ocean friends!');
   }
 
   private createAnimal(id: SeaAnimalId, x: number, y: number): Phaser.GameObjects.Container {
-    const sprite = this.add.sprite(0, 0, OCEAN_ANIMALS_TEXTURE, id);
-    const scale = Math.min(122 / sprite.width, 92 / sprite.height);
+    const sprite = this.add.sprite(0, -9, OCEAN_ANIMALS_TEXTURE, id);
+    const scale = Math.min(116 / sprite.width, 80 / sprite.height);
     sprite.setScale(scale);
     return this.add.container(x, y, [sprite]).setSize(140, 108);
   }
@@ -496,9 +383,23 @@ export class FishTankQuizScene extends Phaser.Scene {
   }
 
   private startTankAnimation(animal: SwimmingAnimal): void {
-    if (preferences.current.reducedMotion) return;
+    const { startX: x, startY: y } = animal;
+    this.add
+      .graphics()
+      .fillStyle(0xffffff)
+      .fillCircle(x, y - 9, 29)
+      .lineStyle(3, ink)
+      .strokeCircle(x, y - 9, 29)
+      .lineStyle(7, ink)
+      .beginPath()
+      .moveTo(x - 14, y - 10)
+      .lineTo(x - 4, y)
+      .lineTo(x + 15, y - 20)
+      .strokePath();
     const sprite = animal.display.getAt(0);
     if (!(sprite instanceof Phaser.GameObjects.Sprite)) return;
+    sprite.y = 0;
+    if (preferences.current.reducedMotion) return;
     const definition = ANIMAL_ANIMATIONS[animal.id];
     const scale =
       Math.min(122 / SWIM_FRAME_WIDTH, 92 / definition.cropHeight) * definition.sizeMultiplier;

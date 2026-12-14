@@ -10,7 +10,7 @@ import {
   type FarmAnimalId,
   type TractorGameState,
 } from '../games/tractor-trailer/rules';
-import { addButton } from '../ui/button';
+import { ColorGameUI, typeface, colorPanel, ink } from '../ui/ColorGameUI';
 import { enableDragPlacement } from '../ui/DragPlacement';
 
 // Trailer centers are ordered by loading sequence: trailer 1 is closest to the tractor.
@@ -79,6 +79,7 @@ const SPECIAL_ANIMAL_FRAMES = [
 
 /** Phaser presentation layer for the device-independent tractor journey rules. */
 export class TractorTrailerScene extends Phaser.Scene {
+  private ui!: ColorGameUI;
   // Logical journey state is replaced immutably whenever the rules advance it.
   private journey: TractorGameState = createTractorGame();
   // Reused text objects avoid allocating new UI elements for every instruction.
@@ -137,39 +138,32 @@ export class TractorTrailerScene extends Phaser.Scene {
       const post = this.add.rectangle(45 + index * 165, 540, 12, 85, 0xf4e0a4);
       this.scenery.push(post);
     }
-    this.add.text(25, 18, 'Tractor Trailer Trip', {
-      fontFamily: 'Arial',
-      fontSize: '39px',
-      color: '#17324d',
-      fontStyle: 'bold',
-    });
-    this.add.text(25, 64, 'Hold Right or Go to drive. Then drag each animal onto a trailer.', {
-      fontFamily: 'Arial',
-      fontSize: '20px',
-      color: '#294d68',
-    });
-    addButton(this, 1135, 48, 'Game Library', () => this.scene.start('GameHub'), 240);
-
+    this.ui = new ColorGameUI(
+      this,
+      'Tractor Trailer Trip',
+      '<img alt="" src="assets/games/tractor-trailer/tractor-icon.png">',
+    );
     // Build gameplay art before status text so instructions remain readable in front.
     this.createVehicle();
     this.createBarn();
+    colorPanel(this, 640, 162, 890, 98, 0xffffff, 28);
+    this.add
+      .graphics()
+      .fillStyle(0xa3eadc)
+      .fillRoundedRect(197, 164, 886, 45, { tl: 0, tr: 0, bl: 26, br: 26 })
+      .lineStyle(3, ink)
+      .lineBetween(195, 164, 1085, 164);
     this.feedbackText = this.add
-      .text(640, 130, 'Hold Right or Go to drive!', {
-        fontFamily: 'Arial',
-        fontSize: '29px',
-        color: '#17324d',
-        fontStyle: 'bold',
+      .text(640, 142, 'Hold Go or Right to drive!', {
+        ...typeface,
+        fontSize: '27px',
         align: 'center',
-        backgroundColor: '#fff8e7',
-        padding: { x: 18, y: 10 },
       })
       .setOrigin(0.5);
     this.progressText = this.add
-      .text(640, 190, 'Animals aboard: 0 of 3', {
-        fontFamily: 'Arial',
+      .text(640, 186, 'Animals aboard: 0 of 3', {
+        ...typeface,
         fontSize: '23px',
-        color: '#17324d',
-        fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
@@ -182,8 +176,8 @@ export class TractorTrailerScene extends Phaser.Scene {
 
   /** Read shared logical actions and advance the active travel leg. */
   update(_time: number, delta: number): void {
-    // Cancel provides keyboard/controller navigation back to the game library.
-    if (actions.wasPressed('cancel')) this.scene.start('GameHub');
+    // Handle the toolbar and any open end-of-trip dialog first.
+    if (this.ui.update()) return;
     // Either Right or the primary Go action is sufficient to drive.
     const rightHeld = actions.isHeld('moveRight');
     const goHeld = actions.isHeld('primaryAction');
@@ -253,11 +247,9 @@ export class TractorTrailerScene extends Phaser.Scene {
       this.trailerWheels.push(rearWheel, frontWheel);
       this.add
         .text(x, 540, `Trailer ${index + 1}`, {
-          fontFamily: 'Arial',
+          ...typeface,
           fontSize: '16px',
-          color: '#17324d',
-          fontStyle: 'bold',
-          backgroundColor: '#fff8e7',
+          backgroundColor: '#fff8e8',
           padding: { x: 5, y: 3 },
         })
         .setOrigin(0.5)
@@ -361,19 +353,15 @@ export class TractorTrailerScene extends Phaser.Scene {
       ? undefined
       : this.add
           .text(0, -4, animal.name.toUpperCase(), {
-            fontFamily: 'Arial',
+            ...typeface,
             fontSize: '27px',
-            color: '#17324d',
-            fontStyle: 'bold',
           })
           .setOrigin(0.5);
     const label = this.add
       .text(0, 88, animal.name, {
-        fontFamily: 'Arial',
+        ...typeface,
         fontSize: '25px',
-        color: '#17324d',
-        fontStyle: 'bold',
-        backgroundColor: '#fff8e7',
+        backgroundColor: '#fff8e8',
         padding: { x: 10, y: 5 },
       })
       .setOrigin(0.5);
@@ -456,27 +444,7 @@ export class TractorTrailerScene extends Phaser.Scene {
     if (this.barn.visible) this.barn.x = Math.max(1060, this.barn.x - distance * 1.2);
   }
 
-  /** Present a calm modal with replay and game-library choices. */
   private completeGame(): void {
-    const shade = this.add.rectangle(0, 0, 1280, 720, 0x17324d, 0.9).setOrigin(0);
-    const panel = this.add.rectangle(640, 350, 760, 390, 0xfffbec).setStrokeStyle(8, 0xffd65a);
-    const title = this.add
-      .text(640, 270, 'All three animals are aboard!', {
-        fontFamily: 'Arial',
-        fontSize: '40px',
-        color: '#17324d',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    const replay = addButton(this, 500, 430, 'Play Again', () => this.scene.restart(), 250);
-    const library = addButton(
-      this,
-      790,
-      430,
-      'Game Library',
-      () => this.scene.start('GameHub'),
-      250,
-    );
-    this.add.container(0, 0, [shade, panel, title, replay, library]).setDepth(100);
+    this.ui.complete('All three animals made it to the barn!');
   }
 }

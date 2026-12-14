@@ -1,19 +1,9 @@
-﻿.color-lab {
-  --ink: #193550;
-  --space: clamp(10px, 2vh, 24px);
+.color-lab {
   position: absolute;
   z-index: 21;
   inset: 0;
   overflow: auto;
   touch-action: pan-y;
-  color: var(--ink);
-  background:
-    radial-gradient(#ebdfc6 1.3px, transparent 1.6px) 0 0/24px 24px,
-    #fff8e8;
-  font:
-    700 clamp(17px, 1.7vw, 24px) / 1.15 'Trebuchet MS',
-    Arial,
-    sans-serif;
 }
 .cl-page {
   display: flex;
@@ -24,91 +14,19 @@
   padding: var(--space) clamp(12px, 3vw, 48px) calc(var(--space) + 6px);
   gap: var(--space);
 }
-.color-lab svg {
-  display: block;
-  max-width: 100%;
-}
-.color-lab h1,
-.color-lab h2,
-.color-lab p {
-  margin: 0;
-}
-.color-lab button {
-  font: inherit;
-  color: inherit;
-  background: #fff;
-  border: 3px solid;
-  box-shadow: 0 4px var(--ink);
-  border-radius: 20px;
-  min-height: 64px;
-  min-width: 64px;
-  padding: 6px 14px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  touch-action: manipulation;
-}
-.color-lab button:disabled {
-  cursor: default;
-}
-.color-lab button:enabled:active {
-  translate: 0 3px;
-  box-shadow: 0 1px var(--ink);
-}
-.color-lab button:focus-visible {
-  outline: 4px solid #1065cd;
-  outline-offset: 5px;
-}
-.color-lab header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 8px;
-}
-.color-lab header div,
 .cl-controls,
 .cl-levels {
   display: flex;
   gap: 12px;
   justify-content: center;
 }
-.color-lab header div {
-  justify-content: end;
-}
-.color-lab header button {
-  padding: 6px 10px;
-}
-.color-lab header svg,
 .cl-main svg {
   width: 34px;
 }
-.cl-back {
-  justify-self: start;
-}
-.cl-back svg {
-  transform: rotate(180deg);
-}
-.color-lab h1,
-.cl-caption strong,
-.color-lab h2 {
+.cl-caption strong {
   font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', Arial, sans-serif;
   font-weight: 900;
   letter-spacing: -0.035em;
-}
-.color-lab h1 {
-  font-size: clamp(30px, min(5vw, 7vh), 66px);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: center;
-}
-.color-lab h1 img {
-  width: 1.35em;
-  border: 3px solid;
-  border-radius: 50%;
-  transform: rotate(-10deg);
 }
 .cl-grid {
   display: grid;
@@ -471,7 +389,7 @@
   .cl-caption {
     grid-template-columns: 1fr;
   }
-  .cl-back span {
+  .color-lab .cl-back span {
     display: none;
   }
   .color-lab header div {

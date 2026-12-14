@@ -1,4 +1,3 @@
-import { GAME_HEIGHT } from '../config/settings';
 import type { PreferencesValue } from '../core/Preferences';
 import './space.css';
 
@@ -28,13 +27,4 @@ export function syncSpaceHeader(
       control.setAttribute('aria-pressed', String(pressed));
     }
   }
-}
-
-// Fit the board so offset + (height - offset) * 93 / GAME_HEIGHT clears the toolbar.
-export function spaceBoardOffset(height: number, toolbar: number): number {
-  const reserved = 93;
-  return Math.max(
-    0,
-    Math.ceil((toolbar * GAME_HEIGHT - height * reserved) / (GAME_HEIGHT - reserved)),
-  );
 }

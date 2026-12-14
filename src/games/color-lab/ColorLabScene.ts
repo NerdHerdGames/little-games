@@ -23,7 +23,7 @@ export class ColorLabScene extends Phaser.Scene {
   create(): void {
     this.leaving = false;
     this.playing = false;
-    this.menu = new ActionMenu(actions, 'color-lab', 'Color Lab');
+    this.menu = new ActionMenu(actions, 'color-lab color-theme', 'Color Lab');
     this.menu.root.classList.toggle('cl-still', preferences.current.reducedMotion);
     this.speech = new LetterSpeech(() => preferences.current.muted);
     const adapter = new MapPlacementAdapter(this.menu.root, actions);

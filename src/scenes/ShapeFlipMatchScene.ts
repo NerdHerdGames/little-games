@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { playPlacementTone } from '../accessibility/FeedbackTone';
 import { speak, stopSpeaking } from '../accessibility/Speech';
-import { actions, preferences } from '../core/services';
+import { preferences } from '../core/services';
 import {
   concealShapeCards,
   createShapeFlipMatch,
@@ -10,13 +10,14 @@ import {
   type ShapeMatchCard,
 } from '../games/shape-flip-match/rules';
 import type { FishColor, FishShape } from '../games/fish-shape-match/rules';
-import { addButton } from '../ui/button';
+import { ColorGameUI, typeface, colorBadge, colorPanel, drawPanel, ink } from '../ui/ColorGameUI';
 import { enableTapSelection } from '../ui/TapSelection';
 
 interface CardDisplay {
   card: ShapeMatchCard;
   container: Phaser.GameObjects.Container;
-  background: Phaser.GameObjects.Rectangle;
+  background: Phaser.GameObjects.Graphics;
+  check: Phaser.GameObjects.Text;
   backText: Phaser.GameObjects.Text;
   symbol: Phaser.GameObjects.Shape;
   label: Phaser.GameObjects.Text;
@@ -24,6 +25,7 @@ interface CardDisplay {
 }
 
 export class ShapeFlipMatchScene extends Phaser.Scene {
+  private ui!: ColorGameUI;
   private match: ShapeFlipMatchState = createShapeFlipMatch();
   private cards: CardDisplay[] = [];
   private feedbackText!: Phaser.GameObjects.Text;
@@ -38,32 +40,26 @@ export class ShapeFlipMatchScene extends Phaser.Scene {
     this.match = createShapeFlipMatch();
     this.cards = [];
     this.locked = false;
-    this.cameras.main.setBackgroundColor('#17324d');
-    this.add.text(25, 18, 'Shape Flip Match', {
-      fontFamily: 'Arial',
-      fontSize: '39px',
-      color: '#fff4c2',
-      fontStyle: 'bold',
-    });
-    this.add.text(25, 63, 'Flip two cards. Matching pairs stay face up.', {
-      fontFamily: 'Arial',
-      fontSize: '20px',
-      color: '#d7e8ff',
-    });
-    this.progressText = this.add
-      .text(790, 45, '', {
-        fontFamily: 'Arial',
-        fontSize: '24px',
-        color: '#fff4c2',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    addButton(this, 1135, 47, 'Game Library', () => this.scene.start('GameHub'), 240);
 
+    this.ui = new ColorGameUI(
+      this,
+      'Shape Flip Match',
+      colorBadge(
+        '#ffda85',
+        '<rect x="12" y="11" width="28" height="37" rx="5" fill="#ffbabe" transform="rotate(-12 26 29)"/><g transform="rotate(16 38 34)"><rect x="24" y="16" width="28" height="37" rx="5" fill="white"/><circle cx="38" cy="34" r="8" fill="#a3eadc"/></g>',
+      ),
+    );
+    this.add
+      .text(91, 133, 'Flip two cards to find a matching pair.', { ...typeface, fontSize: '25px' })
+      .setOrigin(0, 0.5);
+    colorPanel(this, 1090, 133, 192, 48, 0xffda85, 18);
+    this.progressText = this.add
+      .text(1090, 133, '', { ...typeface, fontSize: '22px' })
+      .setOrigin(0.5);
     this.match.deck.forEach((card, index) => {
       const column = index % 6;
       const row = Math.floor(index / 6);
-      const display = this.createCard(card, 270 + column * 180, 175 + row * 190);
+      const display = this.createCard(card, 180 + column * 184, 243 + row * 164);
       this.cards.push(display);
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -71,11 +67,9 @@ export class ShapeFlipMatchScene extends Phaser.Scene {
       stopSpeaking();
     });
     this.feedbackText = this.add
-      .text(640, 690, 'Tap a card to begin.', {
-        fontFamily: 'Arial',
+      .text(640, 682, 'Tap a card to begin.', {
+        ...typeface,
         fontSize: '23px',
-        color: '#d7e8ff',
-        fontStyle: 'bold',
         align: 'center',
         wordWrap: { width: 600 },
       })
@@ -84,7 +78,7 @@ export class ShapeFlipMatchScene extends Phaser.Scene {
   }
 
   update(): void {
-    if (actions.wasPressed('cancel')) this.scene.start('GameHub');
+    this.ui.update();
   }
 
   private selectCard(cardId: string): void {
@@ -97,7 +91,8 @@ export class ShapeFlipMatchScene extends Phaser.Scene {
     if (result.matchedPair) {
       for (const card of this.cards) {
         if (!this.match.matched.includes(card.card.id)) continue;
-        card.background.setStrokeStyle(7, 0xffd65a);
+        drawPanel(card.background, 164, 142, 0xbff4df);
+        card.check.setVisible(true);
         card.cleanupTap();
       }
       this.feedbackText.setText(result.spokenText);
@@ -129,43 +124,44 @@ export class ShapeFlipMatchScene extends Phaser.Scene {
   }
 
   private createCard(card: ShapeMatchCard, x: number, y: number): CardDisplay {
-    const background = this.add.rectangle(0, 0, 150, 160, 0x5b73a8).setStrokeStyle(6, 0xffffff);
+    const background = this.add.graphics();
+    this.drawCardBack(background);
+    const check = this.add
+      .text(54, -45, '✓', { ...typeface, fontSize: '28px' })
+      .setOrigin(0.5)
+      .setVisible(false);
     const backText = this.add
       .text(0, 0, '?', {
-        fontFamily: 'Arial',
-        fontSize: '64px',
-        color: '#ffffff',
-        fontStyle: 'bold',
+        ...typeface,
+        fontSize: '58px',
       })
       .setOrigin(0.5);
     const symbol = this.createShape(
       card.shape,
       0,
-      -22,
+      -26,
       this.shapeColor(card.color),
       1.35,
     ).setVisible(false);
     const label = this.add
-      .text(0, 46, `${card.color}\n${card.shape}`, {
-        fontFamily: 'Arial',
+      .text(0, 36, `${card.color}\n${card.shape}`, {
+        ...typeface,
         fontSize: '19px',
-        color: '#17324d',
-        fontStyle: 'bold',
         align: 'center',
       })
       .setOrigin(0.5)
       .setVisible(false);
     const container = this.add
-      .container(x, y, [background, backText, symbol, label])
-      .setSize(150, 160);
+      .container(x, y, [background, backText, symbol, label, check])
+      .setSize(164, 142);
     const cleanupTap = enableTapSelection(this, container, () => this.selectCard(card.id));
-    return { card, container, background, backText, symbol, label, cleanupTap };
+    return { card, container, background, check, backText, symbol, label, cleanupTap };
   }
 
   private showCard(cardId: string): void {
     const card = this.cards.find(({ card: data }) => data.id === cardId);
     if (!card) return;
-    card.background.setFillStyle(0xfffbec);
+    drawPanel(card.background, 164, 142, 0xffffff);
     card.backText.setVisible(false);
     card.symbol.setVisible(true);
     card.label.setVisible(true);
@@ -173,10 +169,33 @@ export class ShapeFlipMatchScene extends Phaser.Scene {
       this.tweens.add({ targets: card.container, scaleX: 1.06, duration: 100, yoyo: true });
   }
 
+  private drawCardBack(background: Phaser.GameObjects.Graphics): void {
+    drawPanel(background, 164, 142, 0xb8d9ff)
+      .fillStyle(0x91bfea)
+      .fillEllipse(0, 39, 87, 16)
+      .fillStyle(0xfff8e8)
+      .fillCircle(0, 0, 40)
+      .lineStyle(3, ink)
+      .strokeCircle(0, 0, 40);
+    for (const x of [-54, 54]) {
+      const y = x > 0 ? -31 : 31;
+      background
+        .fillStyle(0xffda54)
+        .beginPath()
+        .moveTo(x, y - 13)
+        .lineTo(x + 7, y)
+        .lineTo(x, y + 13)
+        .lineTo(x - 7, y)
+        .closePath()
+        .fillPath()
+        .strokePath();
+    }
+  }
+
   private hideCard(cardId: string): void {
     const card = this.cards.find(({ card: data }) => data.id === cardId);
     if (!card || this.match.matched.includes(cardId)) return;
-    card.background.setFillStyle(0x5b73a8).setStrokeStyle(6, 0xffffff);
+    this.drawCardBack(card.background);
     card.backText.setVisible(true);
     card.symbol.setVisible(false);
     card.label.setVisible(false);
@@ -187,26 +206,7 @@ export class ShapeFlipMatchScene extends Phaser.Scene {
   }
 
   private completeGame(): void {
-    const shade = this.add.rectangle(0, 0, 1280, 720, 0x0d1b2a, 0.91).setOrigin(0);
-    const panel = this.add.rectangle(640, 350, 760, 430, 0xfffbec).setStrokeStyle(8, 0xffd65a);
-    const title = this.add
-      .text(640, 245, 'You matched all nine pairs!', {
-        fontFamily: 'Arial',
-        fontSize: '42px',
-        color: '#17324d',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    const replay = addButton(this, 500, 440, 'Play Again', () => this.scene.restart(), 250);
-    const library = addButton(
-      this,
-      790,
-      440,
-      'Game Library',
-      () => this.scene.start('GameHub'),
-      250,
-    );
-    this.add.container(0, 0, [shade, panel, title, replay, library]).setDepth(100);
+    this.ui.complete('You matched all nine pairs!');
   }
 
   private shapeColor(color: FishColor): number {
