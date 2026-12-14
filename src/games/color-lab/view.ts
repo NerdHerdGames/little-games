@@ -13,25 +13,19 @@
   type Lab,
   type Mode,
 } from './rules';
-import { bin, bowl, can, customer, illustration, svg, town } from './art';
+import { bin, bowl, can, customer, illustration, town } from './art';
 
-function button(id: string, content: string, cls = '', attributes = '') {
-  return `<button type="button" class="${cls}" data-action="${id}" ${attributes}>${content}</button>`;
-}
-const icon = (drawing: string) => svg(drawing, '0 0 40 40');
-const arrow = icon('<path d="M15 10l10 10-10 10"/>');
-const audioIcon = (muted: boolean) =>
-  icon(
-    `<path d="M4 15h7L21 6v28l-10-9H4Z" fill="currentColor"/>${muted ? '<path d="M27 15l9 10m0-10-9 10"/>' : '<path d="M27 15q5 5 0 10m5-16q10 11 0 22"/>'}`,
-  );
+import { arrow, button, icon, colorHeader } from '../../ui/ColorHeader';
 export function header(mode: Mode | undefined, muted: boolean) {
-  const title = mode ? activities[mode][0] : 'Color Lab';
-  return `<header>
-    ${button('back', arrow + `<span>${mode ? 'Color Lab' : 'Library'}</span>`, 'cl-back', `aria-label="Back to ${mode ? 'Color Lab' : 'Game Library'}"`)}
-    <h1>${mode ? '' : '<img alt="" src="assets/games/color-lab/icon.svg">'}${title}</h1>
-    <div>${mode ? button('repeat', icon('<path d="M9 13A14 14 0 1 1 7 26M9 5v10h10"/>'), 'cl-repeat', 'aria-label="Hear it again" title="Hear it again"' + (muted ? ' disabled' : '')) : ''}
-    ${button('mute', audioIcon(muted), '', `aria-label="Mute sound" aria-pressed="${muted}"`)}</div>
-    </header>`;
+  const repeat = button(
+    'repeat',
+    icon('<path d="M9 13A14 14 0 1 1 7 26M9 5v10h10"/>'),
+    'cl-repeat',
+    'aria-label="Hear it again" title="Hear it again"' + (muted ? ' disabled' : ''),
+  );
+  return mode
+    ? colorHeader(activities[mode][0], muted, '', repeat, 'Color Lab')
+    : colorHeader('Color Lab', muted, '<img alt="" src="assets/games/color-lab/icon.svg">');
 }
 export function home() {
   return `<div class="cl-grid">${(Object.keys(activities) as Mode[])
