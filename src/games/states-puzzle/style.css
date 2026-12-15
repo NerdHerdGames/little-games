@@ -1,341 +1,570 @@
-.states-puzzle {
+.states-puzzle,
+.states-overlay {
   position: absolute;
   inset: 0;
-  z-index: 5;
-  overflow: auto;
-  padding: 20px 28px;
-  color: #263f48;
-  background: #f5f2e8;
-  touch-action: pan-y;
-}
-.states-puzzle [hidden] {
-  display: none;
-}
-.states-puzzle h1,
-.states-puzzle h2,
-.states-puzzle p {
-  margin: 0;
-}
-.states-puzzle button,
-.states-credits summary {
-  min-width: 64px;
-  min-height: 64px;
-  padding: 12px 18px;
-  border: 2px solid #819b9b;
-  border-radius: 14px;
-  color: #263f48;
-  background: #fffdf6;
+  z-index: 21;
+  --ink: #102f4c;
+  --gap: clamp(8px, 1.6vmin, 20px);
   font:
-    700 16px Arial,
+    700 clamp(16px, 1.6vw, 24px) / 1.15 'Trebuchet MS',
+    Arial,
     sans-serif;
-  cursor: pointer;
-  touch-action: manipulation;
+  color: var(--ink);
+  background:
+    radial-gradient(#f5cc97 1px, transparent 1.2px) 0 0/23px 23px,
+    #fff9ec;
 }
-.states-puzzle button:active {
-  background: #d9e9df;
-}
-.states-puzzle button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.states-puzzle button:focus-visible,
-.states-credits summary:focus-visible {
-  outline: 4px solid #225e68;
-  outline-offset: 3px;
-}
-.states-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.8px;
-  color: #526b70;
+.states-puzzle {
+  display: grid;
+  gap: var(--gap);
+  padding: var(--gap) var(--gap) calc(var(--gap) + 4px);
+  grid-template-rows: 64px minmax(0, 1fr);
+  grid-template-columns: clamp(216px, 24vw, 365px) 1fr;
+  grid-template-areas: 'top top' 'side map';
 }
 .states-header {
+  grid-area: top;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 2px solid #d5ddd3;
+  gap: var(--gap);
 }
 .states-header h1 {
-  margin-top: 6px;
-  font-size: clamp(24px, 3vw, 38px);
-  letter-spacing: -1px;
-}
-.states-header nav {
-  display: flex;
-  gap: 10px;
-}
-.states-layout {
-  display: grid;
-  grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
-  gap: 24px;
-  max-width: 1600px;
-  margin: 24px auto 0;
-}
-.states-toolbox {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px;
-  background: #e4ece2;
-  border: 2px solid #ccd9ce;
-  border-radius: 22px;
-}
-.states-toolbox h2 {
-  font-size: 27px;
-}
-.states-toolbox p {
-  font-size: 16px;
-  line-height: 1.5;
-}
-.states-puzzle .states-piece {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  gap: 10px;
-  padding: 20px 12px;
-  border: 2px dashed #6b8983;
-  border-radius: 18px;
-  background: #fffdf6;
-  touch-action: none;
-  box-shadow: 0 5px 0 #c8d7c9;
+  font-size: clamp(22px, 3.3vw, 48px);
   text-align: center;
+  flex: 1;
+  letter-spacing: -0.025em;
+  margin: 0;
+  line-height: 1.2;
 }
-.states-piece svg {
-  width: 100%;
-  height: 155px;
-  pointer-events: none;
+:is(.states-puzzle, .states-overlay) button,
+.states-map-panel {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: clamp(16px, 2vmin, 26px);
+  box-shadow: 0 4px var(--ink);
+  color: inherit;
 }
-.states-piece strong {
-  font-size: 24px;
+:is(.states-puzzle, .states-overlay) button {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  min-width: 64px;
+  cursor: pointer;
+  touch-action: manipulation;
+  padding: 0;
+  gap: 6px;
 }
-.states-piece span {
-  font-size: 13px;
-  color: #526b70;
+:is(.states-puzzle, .states-overlay) svg {
+  display: block;
 }
-.states-tools {
-  display: grid;
-  gap: 10px;
+.states-header button:first-of-type {
+  padding-inline: 15px;
+}
+.states-header button:first-of-type svg {
+  height: 23px;
+  width: 17px;
+}
+.states-header > button > svg {
+  width: 30px;
+  height: 30px;
 }
 .states-progress {
-  margin-top: auto;
-  font-size: 16px;
-  font-weight: 700;
+  width: clamp(120px, 15vw, 240px);
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  margin-inline: 5px;
+  font-size: clamp(16px, 1.7vw, 24px);
+}
+.states-progress b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.states-progress svg {
+  height: 1.25em;
 }
 .states-progress progress {
   display: block;
   width: 100%;
   height: 14px;
-  margin-top: 10px;
-  accent-color: #286e65;
+  border-radius: 20px;
+  background: white;
+  border: 2px solid var(--ink);
+  overflow: hidden;
+  appearance: none;
+  accent-color: #52d59c;
 }
-.states-feedback {
-  min-height: 72px;
-  color: #35564f;
+.states-progress progress::-webkit-progress-bar {
+  background: white;
 }
-.states-map-panel {
-  align-self: start;
-  min-width: 0;
-  padding: 22px;
-  border: 2px solid #d5ddd3;
+.states-progress progress::-webkit-progress-value {
+  background: #52d59c;
+  border-radius: 12px;
+}
+.states-toolbox {
+  grid-area: side;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) min(35%, clamp(158px, 29vh, 280px));
+  gap: calc(var(--gap) + 4px);
+}
+.states-puzzle .states-piece {
+  touch-action: none;
+  cursor: grab;
+  position: relative;
+  flex-direction: column;
   border-radius: 22px;
-  background: #fffdf6;
+  gap: clamp(5px, 1.5vmin, 20px);
+  padding: clamp(12px, 3vmin, 25px);
+  background: #fff;
 }
-.states-map-heading {
+.states-piece:after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 14px;
+  border: 2px dashed #9ab9cc;
+}
+.states-piece svg {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  filter: drop-shadow(0px 4px #17324d22);
+}
+.states-piece strong {
+  font-size: clamp(19px, 2.8vw, 45px);
+  overflow-wrap: anywhere;
+}
+.states-piece small {
+  font: inherit;
+  font-size: 0.84em;
+  color: #3b5b74;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 5px;
 }
-.states-map-heading h2 {
-  margin-top: 7px;
-  font-size: clamp(18px, 2vw, 26px);
+.states-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+  gap: calc(var(--gap) + 2px) var(--gap);
+}
+.states-tools button {
+  flex-direction: column;
+  font-size: clamp(16px, 1.65vw, 24px);
+  gap: 4px;
+}
+.states-tools svg {
+  width: clamp(26px, 5.4vh, 60px);
+  height: clamp(26px, 5.4vh, 60px);
+}
+.states-tools button:nth-child(1) {
+  background: #fff1b1;
+}
+.states-tools button:nth-child(2) {
+  background: #c7f6e5;
+}
+.states-tools button:nth-child(3) {
+  background: #d9eeff;
+}
+.states-tools button:nth-child(4) {
+  background: #e8dcff;
+}
+.states-map-panel {
+  grid-area: map;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: #daf2fa;
+  overflow: hidden;
 }
 .states-map {
-  display: block;
   width: 100%;
-  height: clamp(310px, 58vh, 680px);
-  margin: 12px 0;
-  border-radius: 14px;
-  background: #e8f1f1;
+  height: 100%;
+  min-height: 0;
   touch-action: none;
+  padding: clamp(3px, 1vmin, 18px);
 }
-.state-slot {
-  stroke: #526b70;
+.states-map .state-slot {
+  stroke: #294960;
   stroke-width: 1.6;
   vector-effect: non-scaling-stroke;
 }
 .states-map-labels {
-  fill: #263f48;
-  font:
-    700 12px Arial,
-    sans-serif;
+  pointer-events: none;
+  fill: #112f4d;
+  font: 700 var(--label-size, 23px) Arial;
   text-anchor: middle;
   dominant-baseline: middle;
-  pointer-events: none;
+}
+.states-map-labels line {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+.states-map-labels line + text {
+  font-size: 0.85em;
+  paint-order: stroke;
+  stroke: #daf2fa;
+  stroke-width: 5;
+}
+.states-map.is-zoomed .states-map-labels line {
+  display: none;
+}
+.states-map.is-zoomed .states-map-labels text {
+  transform: none;
+  stroke: none;
+}
+.states-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  border-top: 2px solid #8cbdd2;
+  min-height: clamp(56px, 8.5vh, 92px);
+  font-size: clamp(16px, 1.9vw, 28px);
+  text-align: center;
+  background: #fff;
+  padding: 6px 12px;
+}
+.states-feedback svg {
+  width: 1.7em;
+  height: 1.7em;
+  flex-shrink: 0;
+}
+
+.states-puzzle [hidden],
+.states-overlay[hidden],
+.states-compact {
+  display: none;
+}
+:is(.states-puzzle, .states-overlay) button:focus-visible {
+  outline: 4px solid #5340ba;
+  outline-offset: 2px;
+}
+:is(.states-puzzle, .states-overlay) button:active:enabled {
+  transform: translateY(3px);
+  box-shadow: 0 1px var(--ink);
+}
+.states-puzzle button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.states-toolbox [data-toolbox] {
+  container-type: inline-size;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.states-toolbox [data-action='replay'] {
+  flex-direction: column;
+  background: #fff1b1;
+  font-size: clamp(18px, 2vw, 30px);
+}
+.states-toolbox [data-action='replay'] svg {
+  width: min(35%, 10vmin);
+}
+.states-piece svg,
+.states-map,
+.states-toolbox,
+.states-header,
+.states-progress progress {
+  min-width: 0;
+}
+.states-piece .states-long-name {
+  font-size: max(14px, 9cqw);
+}
+.states-tools button[aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: -7px;
 }
 .state-hint {
   fill: transparent;
-  stroke: #263f48;
+  stroke: var(--ink);
   stroke-width: 4;
   stroke-dasharray: 8 4;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
-[data-hint-marker] {
+.states-map [data-hint-marker] {
   pointer-events: none;
 }
-[data-hint-marker] circle {
-  fill: #263f48;
-  stroke: #fffdf6;
+.states-map [data-hint-marker] circle {
+  fill: var(--ink);
+  stroke: white;
   stroke-width: 2;
 }
-[data-hint-marker] text {
-  fill: #fffdf6;
-  font:
-    700 18px Arial,
-    sans-serif;
+.states-map [data-hint-marker] text {
+  fill: white;
+  font: 700 22px Arial;
   text-anchor: middle;
-}
-.states-map-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #526b70;
-}
-.states-slot-picker {
-  margin-top: 18px;
-}
-.states-slot-picker > button {
-  width: 100%;
-}
-.states-slot-picker p {
-  margin: 14px 0;
-}
-.states-credits {
-  margin-top: 14px;
-}
-.states-credits pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font:
-    13px/1.5 Arial,
-    sans-serif;
-}
-[data-slot-choices] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-  gap: 8px;
 }
 .states-puzzle .map-drag-ghost {
   position: fixed;
-  z-index: 50;
-  min-height: 0;
-  padding: 8px;
-  transform: translate(-50%, -65%);
+  z-index: 2;
   pointer-events: none;
-  opacity: 0.92;
-  box-shadow: 0 8px 22px #263f4833;
+  transform: translate(-50%, -75%);
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  height: clamp(70px, 18vh, 130px);
+  opacity: 0.93;
 }
-.map-drag-ghost svg {
-  height: 95px;
-}
-.map-drag-ghost strong {
-  font-size: 18px;
-}
-.map-drag-ghost span {
+.states-puzzle .map-drag-ghost :is(strong, small),
+.states-puzzle .map-drag-ghost:after {
   display: none;
 }
-.states-done {
-  display: grid;
-  gap: 16px;
-  place-items: center;
-  padding: 24px 0;
-  font-size: 52px;
-}
-.states-done strong {
-  font-size: 20px;
-}
-.states-completion {
-  max-width: 900px;
-  margin: 20px auto;
-  padding: 30px;
-  border-radius: 22px;
-  background: #e4ece2;
-  text-align: center;
-  border: 2px solid #6b8983;
-}
-.states-completion h2 {
-  margin: 12px 0;
-  font-size: 32px;
-}
-.states-completion p {
-  margin-bottom: 18px;
-}
-.states-completion button {
-  margin: 4px;
-}
-@media (max-width: 850px) {
+
+@media (orientation: landscape) and (max-height: 540px),
+  (orientation: landscape) and (min-aspect-ratio: 2/1) {
   .states-puzzle {
-    padding: 14px;
-  }
-  .states-layout {
-    grid-template-columns: 210px minmax(0, 1fr);
-    gap: 12px;
-    margin-top: 14px;
-  }
-  .states-toolbox,
-  .states-map-panel {
-    padding: 14px;
-  }
-  .states-header nav {
-    gap: 6px;
-  }
-  .states-puzzle button {
-    padding: 10px;
-  }
-  .states-map-caption {
-    flex-direction: column;
-    gap: 2px;
-  }
-}
-@media (max-width: 600px) {
-  .states-header {
-    flex-wrap: wrap;
-    padding-top: 35px;
-  }
-  .states-header nav {
-    width: 100%;
-  }
-  .states-header nav button {
-    flex: 1;
-  }
-  .states-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: clamp(180px, 24vw, 320px) minmax(0, 1fr);
   }
   .states-toolbox {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) max(138px, 40%);
   }
-  .states-toolbox > .states-eyebrow,
-  .states-toolbox > h2,
-  .states-toolbox > p {
-    grid-column: 1 / -1;
+  .states-puzzle .states-piece {
+    gap: 4px;
+    padding: 12px;
   }
-  .states-piece svg {
-    height: 100px;
+  .states-piece small,
+  .states-feedback,
+  .states-header h1 {
+    display: none;
   }
   .states-piece strong {
-    font-size: 20px;
+    font-size: clamp(17px, 2.2vw, 33px);
   }
-  .states-map {
-    height: 370px;
+  .states-compact {
+    display: block;
+    font-size: clamp(16px, 2vw, 28px);
+    margin: 0;
+    text-align: center;
+    flex: 1;
   }
-  .states-map-heading {
-    flex-wrap: wrap;
+  .states-tools button {
+    gap: 1px;
+    font-size: 16px;
+  }
+  .states-tools svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  .states-puzzle .states-piece {
+    flex-direction: row;
+    padding: 8px 12px;
+  }
+  .states-piece strong {
+    max-width: 60%;
+    font-size: 16px;
+  }
+  .states-piece svg {
+    height: 100%;
+  }
+  .states-puzzle .states-piece:has(.states-long-name) {
+    flex-direction: column;
+    gap: 0;
+  }
+  .states-piece .states-long-name {
+    max-width: 100%;
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-width: 780px),
+  (orientation: portrait) and (max-width: 650px) {
+  .states-header button:first-of-type {
+    padding: 0;
+  }
+  .states-header button:first-of-type span,
+  .states-progress svg {
+    display: none;
+  }
+  .states-progress {
+    width: 75px;
+  }
+}
+@media (orientation: portrait) {
+  .states-puzzle {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 64px minmax(0, 1fr) minmax(148px, 34%);
+    grid-template-areas: 'top' 'map' 'side';
+  }
+  .states-toolbox {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .states-piece strong {
+    font-size: clamp(18px, 4.1vw, 34px);
+  }
+  .states-piece small {
+    font-size: clamp(13px, 2.7vw, 20px);
+  }
+  .states-tools button {
+    font-size: clamp(15px, 2.5vw, 24px);
+  }
+  .states-tools svg {
+    height: clamp(26px, 5vw, 58px);
+    width: clamp(26px, 5vw, 58px);
+  }
+  .states-header h1 {
+    font-size: clamp(20px, 3.6vw, 42px);
+  }
+}
+@media (orientation: portrait) and (max-width: 650px) {
+  .states-header h1 {
+    display: none;
+  }
+  .states-progress {
+    flex: 1;
+    max-width: 170px;
+    margin: auto;
+  }
+  .states-tools button {
+    font-size: 14px;
+  }
+  .states-tools {
+    gap: 10px 6px;
+  }
+  .states-puzzle .states-piece {
+    padding: 10px;
+  }
+  .states-feedback {
+    font-size: 15px;
+  }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+  .states-puzzle {
+    --gap: 6px;
+  }
+  .states-toolbox {
+    gap: 6px;
+  }
+  .states-tools button {
+    font-size: 13px;
+  }
+  .states-piece small {
+    display: none;
+  }
+}
+
+.states-overlay {
+  z-index: 22;
+  display: grid;
+  place-items: center;
+  background: #102f4c99;
+  padding: var(--gap);
+  text-align: center;
+}
+.states-card {
+  width: min(100%, 880px);
+  height: min(100%, 580px);
+  min-width: 0;
+  min-height: 0;
+  background: #fff9ec;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px var(--ink);
+  border-radius: 24px;
+  padding: var(--gap) var(--gap) calc(var(--gap) + 4px);
+  display: grid;
+  grid-template-rows: 64px minmax(0, 1fr) 64px;
+  gap: calc(var(--gap) + 2px);
+}
+.states-card h2,
+.states-card p {
+  margin: 0;
+}
+.states-card header,
+.states-card footer,
+.states-completion > div {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  justify-content: center;
+}
+.states-card h2 {
+  flex: 1;
+  font-size: clamp(20px, 3vw, 34px);
+}
+.states-card header svg,
+.states-card footer svg {
+  width: 30px;
+  height: 30px;
+}
+.states-card footer strong {
+  background: #e8dcff;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  padding: 8px 14px;
+}
+.states-card [data-action='previous'],
+.states-card [data-action='replay'] {
+  background: #baf1cc;
+}
+.states-card [data-action='next'] {
+  background: #b7e4ff;
+}
+.states-card [data-action='next'] svg {
+  transform: rotate(180deg);
+}
+.states-card [data-slot-choices] {
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: calc(var(--gap) + 2px);
+}
+.states-card [data-slot-choices] button {
+  padding: 4px;
+  font-size: clamp(16px, 2.4vw, 28px);
+  overflow-wrap: anywhere;
+}
+.states-info {
+  align-self: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  font-size: clamp(14px, 2.45vmin, 19px);
+  font-weight: 400;
+  text-align: left;
+  padding-inline: var(--gap);
+}
+.states-completion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  max-height: 100%;
+  padding-block: clamp(12px, 4vmin, 36px);
+}
+.states-completion > svg {
+  width: clamp(48px, 14vmin, 105px);
+}
+.states-completion button {
+  padding-inline: clamp(5px, 2vw, 26px);
+}
+@media (max-width: 540px) and (min-height: 420px) {
+  .states-card [data-slot-choices] {
+    grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  }
+  .states-completion > div {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+}
+@media (max-height: 410px) {
+  .states-overlay,
+  .states-card {
+    --gap: 4px;
+  }
+  .states-info {
+    font-size: 13px;
+    white-space: normal;
+    line-height: 1.15;
   }
 }

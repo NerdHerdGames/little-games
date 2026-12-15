@@ -1,18 +1,32 @@
 import Phaser from 'phaser';
 import { playPlacementTone } from '../../accessibility/FeedbackTone';
 import { speak, stopSpeaking } from '../../accessibility/Speech';
+import { button } from '../../core/Activity';
 import { goToScene } from '../../core/SceneTransitions';
 import { actions, preferences } from '../../core/services';
 import { MapPlacementAdapter } from '../../input/MapPlacementAdapter';
 import { ActionMenu } from '../../ui/ActionMenu';
 import { getState, STATES, type StateShape } from './data';
-import { createStatesPuzzle, placeState, stateAtPoint, type StatesPuzzle } from './rules';
-import credits from './CREDITS.md?raw';
+import {
+  createStatesPuzzle,
+  placeState,
+  stateAtPoint,
+  statePage,
+  type StatesPuzzle,
+} from './rules';
+import {
+  board,
+  completion,
+  FULL_MAP,
+  infoPages,
+  pageDialog,
+  pieceArt,
+  replayButton,
+  soundIcon,
+} from './view';
 import './style.css';
 
-const button = (action: string, label: string, extra = ''): string =>
-  `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
-const FULL_MAP = '-65 0 1040 640';
+type Panel = 'slots' | 'info' | 'complete';
 
 export class StatesPuzzleScene extends Phaser.Scene {
   private puzzle: StatesPuzzle = createStatesPuzzle();
@@ -21,7 +35,9 @@ export class StatesPuzzleScene extends Phaser.Scene {
   private zoomed = false;
   private hinted = false;
   private leaving = false;
-  private namedSlots = false;
+  private dialog!: ActionMenu;
+  private panel: Panel | undefined;
+  private page = 0;
 
   constructor() {
     super('StatesPuzzle');
@@ -32,43 +48,19 @@ export class StatesPuzzleScene extends Phaser.Scene {
     this.zoomed = false;
     this.hinted = false;
     this.leaving = false;
-    this.namedSlots = false;
+    this.panel = undefined;
     this.menu = new ActionMenu(actions, 'states-puzzle', 'United States Puzzle');
-    this.menu.setContent(`
-      <header class="states-header">
-        <div><span class="states-eyebrow">LITTLE GAMES / GEOGRAPHY</span><h1>United States Puzzle</h1></div>
-        <nav aria-label="Game controls">${button('mute', 'Sound on')}${button('library', 'Game Library')}</nav>
-      </header>
-      <div class="states-layout">
-        <aside class="states-toolbox" aria-label="State toolbox">
-          <span class="states-eyebrow">YOUR TOOLBOX</span><h2>Where does it fit?</h2>
-          <p>Drag your state onto its outline.<br>Or tap an outline to place it.</p>
-          <div data-toolbox></div>
-          <div class="states-tools">${button('hint', 'Show a hint')}${button('hear', 'Hear state name')}</div>
-          <div class="states-progress"><span data-progress></span><progress max="50" value="0" aria-label="States placed"></progress></div>
-          <p class="states-feedback" role="status" aria-live="polite" data-feedback>Every state has a place. Take your time!</p>
-        </aside>
-        <div class="states-map-panel">
-          <div class="states-map-heading"><div><span class="states-eyebrow">BUILD THE MAP</span><h2 data-map-heading>50 states, one country.</h2></div>${button('zoom', 'Closer view')}</div>
-          <svg class="states-map" data-placement-map viewBox="${FULL_MAP}" aria-label="Map of the United States with state-shaped slots">
-            <g>${STATES.map((state) => `<path data-state="${state.id}" d="${state.path}" fill-rule="evenodd" class="state-slot"><title>${state.name} slot</title></path>`).join('')}</g>
-            <g class="states-map-labels" aria-hidden="true">${STATES.map((state) => `<text data-label="${state.id}" x="${state.center.x}" y="${state.center.y}" hidden>${state.abbreviation}</text>`).join('')}</g>
-            <path data-hint-shape class="state-hint" fill-rule="evenodd" hidden></path>
-            <g data-hint-marker hidden aria-hidden="true"><circle r="15"></circle><text y="5">?</text></g>
-          </svg>
-          <div class="states-map-caption"><span>Alaska &amp; Hawaii are shown in insets.</span><span>Outlines → colorful states</span></div>
-          <section class="states-slot-picker">${button('slots', 'Choose a slot by name', 'aria-expanded="false" aria-controls="states-named-slots"')}<div id="states-named-slots" hidden><p>Choose the name of the slot for your piece.</p><div data-slot-choices></div></div></section>
-          <details class="states-credits"><summary>Map credits</summary><pre>${credits}</pre></details>
-        </div>
-      </div>
-      <section class="states-completion" data-completion hidden aria-label="Puzzle complete">
-        <span class="states-eyebrow">ALL THE PIECES FIT</span><h2>You built the United States!</h2><p>All 50 states have found their place.</p>
-        ${button('replay', 'Play again')}${button('library', 'Game Library')}
-      </section>`);
+
+    this.menu.setContent(board());
+    this.dialog = new ActionMenu(actions, 'states-overlay', 'Puzzle options');
+    this.dialog.root.hidden = true;
+    this.dialog.root.setAttribute('role', 'dialog');
+    this.dialog.root.setAttribute('aria-modal', 'true');
     this.adapter = new MapPlacementAdapter(this.menu.root, actions);
     this.refresh();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.adapter.destroy();
+      this.dialog.destroy();
       this.menu.destroy();
       stopSpeaking();
     });
@@ -77,16 +69,20 @@ export class StatesPuzzleScene extends Phaser.Scene {
   update(): void {
     if (this.leaving) return;
     if (actions.wasPressed('cancel')) {
-      this.leave();
+      if (this.panel) this.closePanel();
+      else this.leave();
       return;
     }
-    const placement = actions.consumePlacement();
-    if (placement)
-      this.place(
-        placement.pieceId,
-        stateAtPoint(placement, placement.pieceId, placement.tolerance),
-      );
-    const activation = this.menu.readActivation();
+    if (this.panel) actions.clearPlacements();
+    else {
+      const placement = actions.consumePlacement();
+      if (placement && !this.puzzle.complete)
+        this.place(
+          placement.pieceId,
+          stateAtPoint(placement, placement.pieceId, placement.tolerance),
+        );
+    }
+    const activation = (this.panel ? this.dialog : this.menu).readActivation();
     if (activation) this.activate(activation);
   }
 
@@ -94,6 +90,9 @@ export class StatesPuzzleScene extends Phaser.Scene {
     const current = getState(this.puzzle.current ?? '');
     if (id === 'library') this.leave();
     else if (id === 'replay') this.scene.restart();
+    else if (id === 'close') this.closePanel();
+    else if (id === 'info' || id === 'slots') this.openPanel(id);
+    else if (id === 'previous' || id === 'next') this.renderPanel(id === 'previous' ? -1 : 1);
     else if (id === 'mute') {
       preferences.toggleMute();
       if (preferences.current.muted) stopSpeaking();
@@ -101,61 +100,99 @@ export class StatesPuzzleScene extends Phaser.Scene {
     } else if (id === 'zoom') {
       this.zoomed = !this.zoomed;
       this.refreshMapView(current);
-    } else if (id === 'slots') {
-      this.namedSlots = !this.namedSlots;
-      this.menu.root
-        .querySelector('#states-named-slots')
-        ?.toggleAttribute('hidden', !this.namedSlots);
-      this.menu.root
-        .querySelector('[data-action="slots"]')
-        ?.setAttribute('aria-expanded', String(this.namedSlots));
-      this.menu.refreshButtons();
     } else if (id === 'hint' && current) {
       this.hinted = true;
       this.showHint(current);
-      this.setText(
-        '[data-feedback]',
-        `Find the outline with the question mark for ${current.name}.`,
-      );
+      this.feedback('Find the question mark.');
     } else if ((id === 'hear' || id === 'piece') && current) {
       speak(current.name, preferences.current.muted);
-      if (id === 'piece')
-        this.setText('[data-feedback]', `${current.name} is ready. Tap its matching outline.`);
+      if (id === 'piece') this.feedback('Tap the matching outline.');
     } else if (id.startsWith('slot:') && current) this.place(current.id, id.slice(5));
+  }
+
+  private openPanel(panel: Panel) {
+    this.panel = panel;
+    this.page = 0;
+    this.menu.root.inert = true;
+    this.dialog.root.hidden = false;
+    actions.clearPlacements();
+    this.renderPanel(0);
+  }
+
+  private renderPanel(turn: -1 | 0 | 1) {
+    const dialog = this.dialog;
+    let focus = turn === 0 ? 'close' : turn === 1 ? 'next' : 'previous';
+    if (this.panel === 'slots') {
+      const page = statePage(this.puzzle.placed, this.page + turn);
+      this.page = page.index;
+      const current = getState(this.puzzle.current!)!;
+      const title = `Find ${current.name}`;
+      const choices = page.states.map((s) => button('slot:' + s.id, s.name)).join('');
+      dialog.root.setAttribute('aria-label', title);
+      dialog.setContent(
+        pageDialog(title, `<div data-slot-choices>${choices}</div>`, this.page, page.count),
+      );
+      if (!turn) focus = 'slot:' + page.states[0]!.id;
+    } else if (this.panel === 'info') {
+      const count = infoPages.length;
+      this.page = (this.page + turn + count) % count;
+      const title = this.page ? 'Map credits' : 'United States Puzzle';
+      dialog.root.setAttribute('aria-label', title);
+      dialog.setContent(pageDialog(title, '<p class="states-info"></p>', this.page, count));
+      dialog.root.querySelector('.states-info')!.textContent = infoPages[this.page]!;
+    } else {
+      dialog.root.setAttribute('aria-label', 'Puzzle complete');
+      dialog.setContent(completion());
+      focus = 'replay';
+    }
+    dialog.root.querySelector<HTMLButtonElement>(`[data-action="${focus}"]`)?.focus();
+  }
+
+  private closePanel() {
+    const focus = this.panel === 'complete' ? 'replay' : this.panel;
+    this.panel = undefined;
+    this.dialog.root.hidden = true;
+    this.menu.root.inert = false;
+    actions.clearPlacements();
+    actions.clearActivations();
+    this.menu.root.querySelector<HTMLButtonElement>(`[data-action="${focus}"]`)?.focus();
   }
 
   private place(pieceId: string, slotId: string | undefined): void {
     const result = placeState(this.puzzle, pieceId, slotId);
-    this.setText('[data-feedback]', result.message);
     this.puzzle = result.puzzle;
-    if (!result.correct) return;
+    if (!result.correct) {
+      if (this.panel === 'slots') {
+        this.dialog.root.querySelector('h2')!.textContent =
+          `Try again · ${getState(pieceId)?.name}`;
+      } else this.feedback('Try again or use Hint.');
+      return;
+    }
+    if (this.panel === 'slots') this.closePanel();
     this.hinted = false;
     this.zoomed = false;
     playPlacementTone(preferences.current.muted);
     this.refresh();
     const next = getState(this.puzzle.current ?? '');
-    if (next) this.setText('[data-feedback]', `${result.message} Next piece: ${next.name}.`);
-    if (result.assisted && next)
-      speak(`${result.message} Next piece: ${next.name}.`, preferences.current.muted);
-    if (next && this.namedSlots)
-      this.menu.root.querySelector<HTMLButtonElement>('[data-action="slots"]')?.focus();
-    if (this.puzzle.complete) {
+    if (next) {
+      this.feedback(`Next up: ${next.name}`);
+      if (result.assisted)
+        speak(`${result.message} Next piece: ${next.name}.`, preferences.current.muted);
+    } else {
+      this.feedback('All 50 states fit!');
+      this.openPanel('complete');
       speak('You built the United States! All fifty states fit.', preferences.current.muted);
-      this.menu.root.querySelector<HTMLButtonElement>('[data-action="replay"]')?.focus();
     }
   }
 
   private refresh(): void {
     const current = getState(this.puzzle.current ?? '');
     const toolbox = this.menu.root.querySelector('[data-toolbox]');
-    if (toolbox)
-      toolbox.innerHTML = current
-        ? this.pieceArt(current)
-        : '<div class="states-done">✓<strong>Every state placed!</strong></div>';
+    if (toolbox) toolbox.innerHTML = current ? pieceArt(current) : replayButton;
     for (const shape of STATES) {
       const placed = this.puzzle.placed.includes(shape.id);
       const slot = this.menu.root.querySelector(`[data-state="${shape.id}"]`);
-      slot?.setAttribute('fill', placed ? shape.color : '#f7f4e9');
+      slot?.setAttribute('fill', placed ? shape.color : '#fffcef');
       slot?.setAttribute('aria-label', `${shape.name}${placed ? ', placed' : ', empty slot'}`);
       this.menu.root
         .querySelector(`[data-label="${shape.id}"]`)
@@ -166,46 +203,39 @@ export class StatesPuzzleScene extends Phaser.Scene {
     if (!current) this.zoomed = false;
     this.refreshMapView(current);
     this.showHint(undefined);
-    this.setText('[data-progress]', `${this.puzzle.placed.length} / 50 states placed`);
+    this.menu.root.querySelector('[data-progress]')!.textContent =
+      `${this.puzzle.placed.length} / 50`;
     const meter = this.menu.root.querySelector('progress');
     if (meter) meter.value = this.puzzle.placed.length;
-    const choices = this.menu.root.querySelector('[data-slot-choices]');
-    if (choices)
-      choices.innerHTML = STATES.filter(({ id }) => !this.puzzle.placed.includes(id))
-        .map(({ id, name }) => button(`slot:${id}`, name))
-        .join('');
-    for (const id of ['hint', 'hear']) {
-      const control = this.menu.root.querySelector<HTMLButtonElement>(`[data-action="${id}"]`);
-      if (control) control.disabled = !current;
-    }
-    this.menu.root
-      .querySelector('[data-completion]')
-      ?.toggleAttribute('hidden', !this.puzzle.complete);
+
+    for (const control of this.menu.root.querySelectorAll<HTMLButtonElement>(
+      '.states-tools button',
+    ))
+      control.disabled = !current;
     this.menu.refreshButtons();
     this.refreshMute();
     if (current) speak(current.name, preferences.current.muted);
   }
 
   private refreshMapView(current: StateShape | undefined): void {
-    const map = this.menu.root.querySelector('[data-placement-map]');
-    const labels = this.menu.root.querySelector<SVGGElement>('.states-map-labels');
+    const map = this.menu.root.querySelector<SVGSVGElement>('[data-placement-map]')!;
+    map.classList.toggle('is-zoomed', this.zoomed);
     if (this.zoomed && current) {
       const { x, y, width, height } = current.bounds;
       const size = Math.max(width, height) * 2.1 + 12;
-      map?.setAttribute(
+      map.style.setProperty('--label-size', `${size / 32}px`);
+      map.setAttribute(
         'viewBox',
         `${x + width / 2 - size / 2} ${y + height / 2 - size / 2} ${size} ${size}`,
       );
-      if (labels) labels.style.fontSize = `${size / 32}px`;
     } else {
-      map?.setAttribute('viewBox', FULL_MAP);
-      if (labels) labels.style.fontSize = '12px';
+      map.style.removeProperty('--label-size');
+      map.setAttribute('viewBox', FULL_MAP);
     }
-    this.setText('[data-action="zoom"]', this.zoomed ? 'Whole map' : 'Closer view');
-    this.setText(
-      '[data-map-heading]',
-      this.zoomed && current ? `A closer look: ${current.name}` : '50 states, one country.',
-    );
+
+    const zoom = this.menu.root.querySelector<HTMLButtonElement>('[data-action="zoom"]')!;
+    zoom.setAttribute('aria-pressed', String(this.zoomed));
+    zoom.querySelector('span')!.textContent = this.zoomed ? 'Full map' : 'Zoom';
     if (this.hinted) this.showHint(current);
   }
 
@@ -224,24 +254,15 @@ export class StatesPuzzleScene extends Phaser.Scene {
     }
   }
 
-  private pieceArt(shape: StateShape): string {
-    const { x, y, width, height } = shape.bounds;
-    return `<button type="button" class="states-piece" data-action="piece" data-piece="${shape.id}" aria-label="${shape.name} puzzle piece. Drag to its outline, or tap a slot.">
-      <svg viewBox="${x - 8} ${y - 8} ${width + 16} ${height + 16}" aria-hidden="true"><path d="${shape.path}" fill="${shape.color}" stroke="#263f48" stroke-width="2" vector-effect="non-scaling-stroke" fill-rule="evenodd"/></svg>
-      <strong>${shape.name}</strong><span>${shape.abbreviation} · Drag me to the map</span></button>`;
-  }
-
   private refreshMute(): void {
-    const muted = preferences.current.muted;
-    this.setText('[data-action="mute"]', muted ? 'Sound off' : 'Sound on');
-    this.menu.root
-      .querySelector('[data-action="mute"]')
-      ?.setAttribute('aria-pressed', String(muted));
+    const mute = this.menu.root.querySelector<HTMLButtonElement>('[data-action="mute"]')!;
+    mute.innerHTML = soundIcon(preferences.current.muted);
+    mute.setAttribute('aria-pressed', String(preferences.current.muted));
   }
 
-  private setText(selector: string, text: string): void {
-    const element = this.menu.root.querySelector(selector);
-    if (element) element.textContent = text;
+  private feedback(message: string) {
+    for (const element of this.menu.root.querySelectorAll('[data-feedback]'))
+      element.textContent = message;
   }
 
   private leave(): void {

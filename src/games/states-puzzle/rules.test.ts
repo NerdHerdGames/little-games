@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { getState, STATES, type StateShape } from './data';
-import { containsPoint, createStatesPuzzle, placeState, stateAtPoint } from './rules';
+import { containsPoint, createStatesPuzzle, placeState, stateAtPoint, statePage } from './rules';
 
 describe('United States puzzle', () => {
+  it('pages through every unplaced state once and wraps in either direction', () => {
+    const placed = [STATES[2]!.id];
+    const remaining = STATES.filter((state) => !placed.includes(state.id));
+    const first = statePage(placed, 0);
+    expect(first.states).toEqual(remaining.slice(0, 6));
+    expect(first.count).toBe(9);
+    expect(
+      Array.from({ length: first.count }, (_, i) => statePage(placed, i).states).flat(),
+    ).toEqual(remaining);
+    expect(statePage(placed, -1).states).toEqual(remaining.slice(-1));
+    expect(statePage(placed, first.count)).toEqual(first);
+    expect(
+      statePage(
+        STATES.slice(1).map((s) => s.id),
+        1,
+      ),
+    ).toEqual({ index: 0, count: 1, states: [STATES[0]] });
+  });
+
   it('provides exactly the 50 states with unique names, ids, and abbreviations', () => {
     expect(STATES).toHaveLength(50);
     for (const key of ['id', 'name', 'abbreviation'] as const) {
