@@ -50,6 +50,7 @@ export function panel(
   tools: string,
   title: string,
   labels?: string[],
+  draggable = false,
 ) {
   const buttons = labels
     ?.map(
@@ -58,7 +59,7 @@ export function panel(
     )
     .join('');
   return `<div class="en"><p role="status" class="ag-note">${status}</p><div class="en-body">
- <div class="en-scroll"><div class="en-scene ${buttons ? 'en-grid' : ''}">${svg(art, title)}${buttons ? `<div class="en-cells">${buttons}</div>` : ''}</div></div>
+ <div class="en-scroll"><div class="en-scene ${buttons ? 'en-grid' : ''}">${svg(art, title)}${buttons ? `<div class="en-cells"${draggable ? ' data-surface data-cancel-outside' : ''}>${buttons}</div>` : ''}</div></div>
  <div class="en-tools">${tools}</div></div></div>`;
 }
 export function row(html: string) {
