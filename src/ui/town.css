@@ -5,7 +5,7 @@
   position: absolute;
   inset: 0;
   z-index: 21;
-  container-type: size;
+  container: town / size;
   color: var(--ink);
   background: var(--dots), var(--paper);
   overflow: auto;
@@ -59,15 +59,19 @@
   background-repeat: no-repeat;
 }
 .town-home {
-  /* Fit the map between the two rows of controls, retaining 64px targets. */
-  width: clamp(min(100cqw, 800px), min(177.68cqh, (100cqh - 166px) * 2.29), 100cqw);
+  /* Reserve both control rows before fitting the 1640 × 728 map. */
+  --control: clamp(64px, 9cqh, min(11vw, 92px));
+  --gap: clamp(8px, 1.42cqh, 16px);
+  --map-height: calc(100cqh - 13px - 2 * (var(--control) + var(--gap)));
+  width: min(100% - 16px, var(--map-height) * 1640 / 728);
   min-height: 100cqh;
-  padding: 0 1%;
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  padding: 4px 0 9px;
   container-type: inline-size;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: var(--gap);
 }
 .town-hub header {
   display: grid;
@@ -84,7 +88,12 @@
   line-height: 1;
 }
 .town-home h1 {
-  width: max(278px, 28cqw);
+  width: min(48cqw, var(--control) * 4.75, clamp(238px, 29vw, 396px));
+}
+.town-home header {
+  padding: 0 3px;
+  min-height: var(--control);
+  font-size: clamp(18px, 1.95cqw, 32px);
 }
 .town-hub header > button {
   justify-self: start;
@@ -102,6 +111,12 @@
   width: max(64px, 4.8cqw);
   padding: 0;
 }
+.town-home header button {
+  min-height: var(--control);
+}
+.town-home header div button {
+  width: var(--control);
+}
 .town-hub header div svg,
 .town-hub header div .town-art {
   width: 1.4em;
@@ -113,7 +128,7 @@
 .town-map {
   position: relative;
   width: 100%;
-  flex: none;
+  place-self: center;
 }
 .town-hub .town-place {
   position: absolute;
@@ -140,19 +155,22 @@
 }
 .town-shortcuts {
   display: grid;
-  width: 98%;
-  grid-template-columns: 1.14fr 1fr 1fr 0.93fr 1.1fr 1.03fr;
-  gap: 1cqw;
-  margin: 0 auto;
-  padding: max(6px, 0.68cqw) 0 max(10px, 0.65cqw);
-  font-size: clamp(16px, 1.62cqw, 46px);
+  justify-self: center;
+  width: min(100%, max(84%, 680px));
+  grid-template-columns: 1fr 0.96fr 1.02fr 1fr;
+  gap: clamp(8px, 2.2cqw, 42px);
+  font-size: clamp(16px, 2cqw, 34px);
 }
 .town-shortcuts button {
-  min-height: max(64px, 4.8cqw);
-  padding: 0 4px;
+  height: var(--control);
+  padding: 0 3px;
+  gap: 0.5em;
+  border-radius: 0.9em;
+  box-shadow: 0 4px var(--ink);
 }
 .town-shortcuts .town-art {
-  width: 1.9em;
+  width: 1.95em;
+  height: auto;
   flex: none;
 }
 
@@ -286,36 +304,61 @@
     box-shadow: inset 0 0 0 4px #fff;
   }
 }
-@container (max-width: 980px) {
-  .town-shortcuts {
-    width: 98%;
-    gap: 1.35cqw;
+/* The global reduced-motion duration would otherwise transition every property,
+   including layout dimensions during rotation. */
+@media (prefers-reduced-motion: reduce) {
+  .town-home,
+  .town-home * {
+    transition: none !important;
   }
 }
-@container (max-width: 759px) {
-  .town-home {
-    width: 100%;
-    padding: 0 2%;
+
+/* Stack each icon above its label when the fitted map is narrow. */
+@container (width < 620px) {
+  .town-shortcuts {
+    font-size: 15px;
+  }
+  .town-shortcuts button {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+@container (width < 580px) {
+  .town-home header {
+    grid-template-columns: auto 1fr auto;
   }
   .town-home h1 {
-    width: min(42cqw, 260px);
+    justify-self: center;
+    width: min(100%, 260px);
   }
-  .town-hub header > button span {
+  .town-home header > button span {
     display: none;
   }
-  .town-hub header > button {
+  .town-home header > button {
     padding: 0;
+  }
+}
+
+/* Below this size the middle row of painted targets would be under 64px. */
+@container town (width < 540px) or (height < 390px) {
+  .town-home {
+    --control: 64px;
+    --gap: 8px;
+    width: min(100% - 16px, 960px);
   }
   .town-hub .town-map {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px 10px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(64px, 1fr));
+    height: min(90cqw, var(--map-height));
+    gap: 11px 7px;
     aspect-ratio: auto;
     background: none;
-    margin: 6px 0 14px;
   }
   .town-hub .town-place {
     position: static;
+    container-type: inline-size;
+    font-size: clamp(14px, min(3.1cqw, 4.2cqh), 21px);
     width: 100%;
     height: auto;
     display: flex;
@@ -329,13 +372,14 @@
   }
   .town-hub .town-place .town-art {
     display: block;
-    width: 100%;
+    min-height: 0;
+    height: 100%;
+    /* Keep wide buildings in proportion when a narrow tile limits their width. */
+    max-height: calc(100cqw / (var(--ratio)));
   }
   .town-place strong {
     display: block;
-    font-size: clamp(16px, 3.1cqw, 21px);
-    padding: 6px 0;
-    margin: auto;
+    padding: 4px 0;
   }
   .town-hub .town-place:focus-visible {
     outline: 4px solid #1653bd;
@@ -343,29 +387,35 @@
   .town-hub .town-place:active {
     background: #fff1ad;
   }
-  .town-shortcuts {
-    grid-template-columns: 1fr 1fr;
-    gap: 15px 10px;
-    padding-bottom: 18px;
-    font-size: clamp(16px, 3.6cqw, 21px);
+  .town-place:last-child {
+    grid-column: span 2;
   }
 }
-@container (max-width: 540px) {
-  .town-home header {
-    grid-template-columns: auto 1fr auto;
-    padding-inline: 0;
+@container town (width < 540px) {
+  .town-shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 8px;
+    font-size: clamp(15px, 3.6cqw, 19px);
   }
-  .town-home h1 {
-    width: 100%;
+  .town-shortcuts button {
+    flex-direction: row;
+    gap: 5px;
   }
   .town-hub .town-map {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(64px, 1fr));
+    height: clamp(289px, var(--map-height) - 76px, 120cqw);
   }
-  .town-hub .town-place:last-child {
-    grid-column: span 2;
-    width: 50%;
-    justify-self: center;
+}
+@container (width < 760px) {
+  .town-page header > button span {
+    display: none;
   }
+  .town-page header > button {
+    padding: 0;
+  }
+}
+@container (width < 540px) {
   .town-page h1 {
     font-size: 23px;
   }
@@ -380,9 +430,4 @@
   .town-play small {
     font-size: 15px;
   }
-}
-
-.town-shortcuts button svg {
-  width: 1.9em;
-  height: 1.9em;
 }
