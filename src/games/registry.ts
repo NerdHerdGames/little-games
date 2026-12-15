@@ -4,6 +4,7 @@ import { creative } from './creative';
 import { town } from './town';
 import { learning } from './learning';
 import { feelings } from './feelings';
+import { rockPaperScissors } from './rock-paper-scissors';
 import type { TouchControlProfile } from '../input/TouchControlProfile';
 
 export const TOWN = {
@@ -41,6 +42,7 @@ export const ACTIVITIES: readonly GameSpec[] = [
   ...learning,
   ...town,
   ...feelings,
+  rockPaperScissors,
 ];
 
 export const GAMES: readonly GameDefinition[] = [
