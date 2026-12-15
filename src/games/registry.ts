@@ -161,6 +161,16 @@ export const GAMES: readonly GameDefinition[] = [
     },
   },
   {
+    id: 'continent-puzzle',
+    categories: ['world', 'puzzles'],
+    title: '7 Continents',
+    description: 'Drag seven colorful continents onto the world map.',
+    sceneKey: 'ContinentsPuzzle',
+    touchControls: 'none',
+    accentColor: 0x88d7ef,
+    symbol: '🌎',
+  },
+  {
     id: 'states-puzzle',
     categories: ['puzzles', 'world'],
     title: 'United States Puzzle',

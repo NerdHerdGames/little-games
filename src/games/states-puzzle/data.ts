@@ -1,19 +1,8 @@
+import type { MapShape, Point } from '../../core/mapPuzzle';
+export type { Point } from '../../core/mapPuzzle';
 import topology from './source-topology.json';
-
-export interface Point {
-  x: number;
-  y: number;
-}
-
-export interface StateShape {
-  id: string;
-  name: string;
+export interface StateShape extends MapShape {
   abbreviation: string;
-  color: string;
-  rings: Point[][];
-  path: string;
-  bounds: { x: number; y: number; width: number; height: number };
-  center: Point;
 }
 
 const ABBREVIATIONS: Record<string, string> = {

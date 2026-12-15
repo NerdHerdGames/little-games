@@ -10,6 +10,7 @@ import { RocketWorkshopScene } from './games/rocket-workshop/RocketWorkshopScene
 import { AstronautAcademyScene } from './games/astronaut-academy/AstronautAcademyScene';
 import { SolarOrbitExplorerScene } from './games/solar-orbit-explorer/SolarOrbitExplorerScene';
 import { MoonExplorerScene } from './games/moon-explorer/MoonExplorerScene';
+import { ContinentsPuzzleScene } from './games/continent-puzzle/ContinentsPuzzleScene';
 import { StatesPuzzleScene } from './games/states-puzzle/StatesPuzzleScene';
 import { MoonPhasesScene } from './games/moon-phases/MoonPhasesScene';
 import { PianoPlayerScene } from './games/piano-player/PianoPlayerScene';
@@ -79,6 +80,7 @@ const game = new Phaser.Game({
     RocketWorkshopScene,
     MoonExplorerScene,
     StatesPuzzleScene,
+    ContinentsPuzzleScene,
     MoonPhasesScene,
     SolarOrbitExplorerScene,
     StarCollectorScene,

@@ -1,54 +1,123 @@
-import { row, stage, caption, note, panel, shuffle } from '../../ui/adventureArt';
-import { type Activity, button } from '../../core/Activity';
+import type { MapShape, PuzzleMap } from '../../core/mapPuzzle';
 
-import { atlas, continents } from '../../ui/adventureAtlas';
-export function create(): Activity {
-  const pieces = shuffle(continents.map((_, i) => i));
-  let hint = false,
-    message = '';
-  const placed = new Set<number>();
+// Original simplified coastlines in board coordinates. Each closed ring drives
+// the slot, draggable piece, hint and hit test, including outlying islands.
+function continent(
+  name: string,
+  color: string,
+  cx: number,
+  cy: number,
+  ...outlines: string[]
+): MapShape {
+  const rings = outlines.map((outline) => {
+    const points = outline.split(' ').map((pair) => {
+      const [x, y] = pair.split(',').map(Number);
+      return { x: x!, y: y! };
+    });
+    return [...points, points[0]!];
+  });
+  const points = rings.flat();
+  const xs = points.map((p) => p.x),
+    ys = points.map((p) => p.y);
+  const x = Math.min(...xs),
+    y = Math.min(...ys);
   return {
-    render() {
-      const target = pieces[placed.size];
-      const piece = target === undefined ? undefined : continents[target];
-      const slots = continents
-        .map(([name, , x, y], i) =>
-          placed.has(i)
-            ? caption(x, y, name, 18)
-            : `<circle cx="${x}" cy="${y - 8}" r="23" fill="white" stroke="#214363" stroke-width="3"/>${caption(x, y, String(i + 1))}${hint ? caption(x, y + 33, name, 16) : ''}`,
-        )
-        .join('');
-      return panel(
-        stage(atlas((i) => placed.has(i)) + slots, 'Continent outlines', true),
-        note(piece ? `Find ${piece[0]}` : 'All seven continents fit!') +
-          (piece
-            ? `<svg viewBox="${piece[2] - 180} ${piece[3] - 135} 360 270" height="110"><path d="${piece[1]}" fill="${piece[6]}" stroke="#132b47" stroke-width="6"/></svg>`
-            : '') +
-          row(
-            ...continents.map((_, i) => (placed.has(i) ? '' : button(String(i), String(i + 1)))),
-          ) +
-          note(message || 'Tap the map or a number.') +
-          button('hint', hint ? 'Hide names' : 'Show names', hint),
-      );
-    },
-    point(x, y, phase, ctx) {
-      if (phase !== 'start') return;
-      const distances = continents.map(([, , cx, cy]) =>
-        Math.hypot(x * 800 - cx, y * 440 - cy + 8),
-      );
-      this.act(String(distances.indexOf(Math.min(...distances))), ctx);
-      ctx.refresh();
-    },
-    act(id, ctx) {
-      if (id === 'hint') {
-        hint = !hint;
-        return;
-      }
-      if (Number(id) === pieces[placed.size]) {
-        placed.add(+id);
-        message = continents[+id]![0] + ' fits!';
-        ctx.tone(523);
-      } else message = 'Look for the matching outline.';
-    },
+    id: name.toLowerCase().replace(' ', '-'),
+    name,
+    color,
+    center: { x: cx, y: cy },
+    rings,
+    bounds: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y },
+    path: outlines.map((o) => 'M' + o + 'Z').join(''),
   };
 }
+
+export const continents = [
+  continent(
+    'Africa',
+    '#ffcf63',
+    575,
+    298,
+    '486,239 503,213 531,207 547,210 555,226 577,230 584,221 622,230 630,247 652,282 677,277 665,299 646,316 635,338 638,354 621,365 618,386 600,404 581,408 570,382 562,359 567,337 555,316 531,310 508,315 487,297 477,270',
+    '654,352 665,340 669,350 659,382 650,379',
+  ),
+  continent(
+    'Antarctica',
+    '#a5d8fb',
+    566,
+    558,
+    '121,572 160,553 202,557 239,547 275,550 308,534 337,549 361,539 370,520 350,495 366,501 388,520 403,545 442,547 466,535 497,540 526,522 562,527 607,514 651,522 691,511 762,526 790,518 840,531 883,551 912,547 962,569 929,580 850,578 786,594 722,589 654,604 586,594 527,601 452,582 393,589 346,572 292,585 242,573 188,580',
+  ),
+  continent(
+    'Asia',
+    '#ff9680',
+    805,
+    144,
+    '682,65 718,54 727,78 757,62 792,64 816,44 862,55 881,75 918,69 951,85 989,78 1024,96 1057,93 1087,112 1055,126 1036,119 1020,144 1002,162 1004,139 1014,116 968,137 947,136 951,162 933,178 941,199 927,203 915,183 889,192 907,205 892,235 866,251 851,244 843,261 857,279 846,289 827,270 829,298 841,311 833,316 811,281 801,248 784,242 766,255 748,289 733,266 725,239 696,230 681,216 687,236 649,261 622,230 635,208 615,203 605,191 632,183 650,193 662,178 648,165 667,151 659,128 673,105 666,87',
+    '962,164 972,157 972,177 957,203 939,212 947,198 958,192',
+    '900,259 910,263 914,289 906,293 901,277',
+    '848,315 865,294 880,303 877,323 860,328',
+    '805,305 820,311 846,341 830,335',
+    '845,344 884,348 895,356 855,353',
+    '894,312 911,302 901,317 908,330 898,334',
+    '756,292 763,303 756,307',
+  ),
+  continent(
+    'Australia',
+    '#c2abfa',
+    943,
+    414,
+    '867,406 884,397 902,375 915,379 930,363 952,367 947,380 966,393 978,359 987,388 1002,410 1007,425 987,452 966,462 954,446 946,451 934,435 918,433 891,445 874,442',
+    '967,469 983,469 976,483 969,480',
+  ),
+  continent(
+    'Europe',
+    '#b6d978',
+    602,
+    144,
+    '682,65 666,87 673,105 659,128 667,151 648,165 662,178 650,193 632,183 617,172 598,180 592,201 580,191 568,169 556,171 573,194 568,201 546,183 531,181 520,202 495,202 493,181 510,178 512,160 497,152 525,148 540,136 545,117 554,134 571,133 589,113 577,92 565,111 553,113 546,98 566,77 591,50 614,48 637,68 607,63 617,81 645,74',
+    '481,111 491,118 490,132 502,142 480,146 486,134 476,127',
+    '466,127 477,130 473,144 462,143',
+    '450,77 468,72 476,80 461,88 449,85',
+  ),
+  continent(
+    'North America',
+    '#7dc6f7',
+    211,
+    163,
+    '15,129 41,110 27,99 52,80 94,77 122,90 159,78 183,94 221,85 258,99 251,116 266,133 283,130 285,107 305,109 321,129 337,123 352,151 329,158 339,169 309,171 296,184 274,206 282,228 276,238 264,220 244,216 230,228 233,244 250,251 267,242 261,260 277,267 282,280 294,284 289,295 274,286 258,268 232,263 207,246 186,218 191,239 179,229 170,207 153,193 137,167 125,132 110,115 91,106 74,116 51,116',
+    '304,56 342,30 410,17 449,30 433,61 401,74 382,106 362,115 345,88 350,73',
+    '251,44 271,30 298,41 285,62 263,65',
+    '269,75 299,62 315,87 302,98 288,86',
+    '191,60 217,48 241,65 232,79 199,74',
+    '278,242 296,241 314,254 294,250',
+    '321,255 334,254 342,261 324,262',
+  ),
+  continent(
+    'South America',
+    '#70d7ae',
+    352,
+    347,
+    '289,295 294,284 311,269 327,275 339,273 361,287 368,304 391,310 403,329 434,342 426,366 410,378 404,403 379,413 367,438 351,446 348,464 335,481 343,497 320,487 315,464 310,437 307,400 299,381 282,362 269,335 280,312 288,309',
+  ),
+];
+
+function label(shape: MapShape) {
+  const { x, y } = shape.center;
+  const words = shape.name.split(' ');
+  return `<g data-label="${shape.id}" hidden><text x="${x}" y="${y}" class="continent-label">${words.map((word, i) => `<tspan x="${x}" dy="${i ? 1 : words.length === 2 ? -0.5 : 0}em">${word}</tspan>`).join('')}</text></g>`;
+}
+
+export const continentsMap: PuzzleMap = {
+  maxTolerance: 35,
+  title: '7 Continents',
+  noun: 'continent',
+  shapes: continents,
+  viewBox: '0 0 1100 620',
+  label,
+  success: 'You placed all seven continents!',
+  infoPages: [
+    'Drag each continent onto the world map or tap its outline. Try Hint or Zoom for a closer look. You can also choose By name.',
+    'This simplified map shows seven continents. Europe and Asia share a long border. Australia is shown with Tasmania. Some smaller islands are left out.',
+  ],
+};

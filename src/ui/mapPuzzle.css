@@ -201,6 +201,13 @@
   text-anchor: middle;
   dominant-baseline: middle;
 }
+.continent-label {
+  font-size: 1.07em;
+  paint-order: stroke;
+  stroke: #ffffffc9;
+  stroke-width: 0.17em;
+  stroke-linejoin: round;
+}
 .states-map-labels line {
   stroke: var(--ink);
   stroke-width: 1.6;

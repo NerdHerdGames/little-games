@@ -29,6 +29,7 @@
     "src/games/feelings-explorer/stories.ts",
     "src/accessibility/LetterSpeech.ts",
     "src/core/Activity.ts",
+    "src/core/mapPuzzle.ts",
     "src/core/engineering*.ts",
     "src/core/creative*.ts",
     "src/core/discovery*.ts",
