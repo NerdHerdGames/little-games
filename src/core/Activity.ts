@@ -7,6 +7,8 @@ export interface GameSpec {
   description: string;
   categories: readonly CategoryId[];
   symbol: string;
+  /** Optional local recording, with cues addressed in seconds. */
+  audioUrl?: string;
   create: () => Activity;
 }
 
@@ -15,6 +17,7 @@ export interface ActivityContext {
   readonly reducedMotion: boolean;
   root: HTMLElement;
   refresh: () => void;
+  clip?: (offset: number, duration: number) => void;
   tone: (
     hz: number,
     seconds?: number,

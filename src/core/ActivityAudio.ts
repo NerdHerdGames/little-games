@@ -1,11 +1,50 @@
 import { AudioSession } from './AudioSession';
 
 export class ActivityAudio {
-  private voices = new Set<OscillatorNode>();
+  private voices = new Set<AudioScheduledSourceNode>();
   private session: AudioSession;
-  constructor(root: HTMLElement, muted: () => boolean) {
-    this.session = new AudioSession(root, muted, undefined, () => this.stop());
+  private recording?: Promise<AudioBuffer | undefined>;
+  private generation = 0;
+
+  constructor(root: HTMLElement, muted: () => boolean, audioUrl?: string) {
+    const bytes = audioUrl
+      ? fetch(audioUrl)
+          .then((response) => response.arrayBuffer())
+          .catch(() => undefined)
+      : undefined;
+    this.session = new AudioSession(
+      root,
+      muted,
+      (context) => {
+        if (bytes)
+          this.recording = bytes
+            .then((data) => data && context.decodeAudioData(data.slice(0)))
+            .catch(() => undefined);
+      },
+      () => this.stop(),
+    );
   }
+
+  clip = (offset: number, duration: number): void => {
+    const generation = this.generation;
+    const requested = performance.now();
+    this.session.play((context) => {
+      void this.recording?.then((buffer) => {
+        // Never play a late word after another beat, mute, reset or shutdown.
+        if (!buffer || generation !== this.generation || performance.now() - requested > 200)
+          return;
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        this.voices.add(source);
+        source.onended = () => {
+          this.voices.delete(source);
+          source.disconnect();
+        };
+        source.start(0, offset, duration);
+      });
+    });
+  };
 
   tone = (
     hz: number,
@@ -40,6 +79,7 @@ export class ActivityAudio {
     });
   };
   stop(): void {
+    this.generation++;
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
   }

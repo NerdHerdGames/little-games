@@ -16,6 +16,7 @@ import '../ui/language.css';
 import '../ui/kitchen.css';
 import '../ui/feelings.css';
 import '../games/bowling/style.css';
+import '../games/rock-paper-scissors/style.css';
 
 /** Each launch gets a fresh play model. Keep Phaser, input and audio out of game rules. */
 export class ActivityScene extends Phaser.Scene {
@@ -58,7 +59,7 @@ export class ActivityScene extends Phaser.Scene {
     this.menu.setContent(`${header}<div class="ag-body ag-${id}"></div>`);
     const root = host.querySelector<HTMLElement>('.ag-body')!;
     this.surface = new ActivitySurface(root, actions);
-    this.audio = new ActivityAudio(host, () => preferences.current.muted);
+    this.audio = new ActivityAudio(host, () => preferences.current.muted, spec.audioUrl);
     this.context = {
       root,
       get muted() {
@@ -68,6 +69,7 @@ export class ActivityScene extends Phaser.Scene {
         return preferences.current.reducedMotion;
       },
       tone: this.audio.tone,
+      clip: this.audio.clip,
       refresh: () => {
         this.dirty = true;
       },

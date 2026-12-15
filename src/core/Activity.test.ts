@@ -13,7 +13,7 @@ describe('Town activity selection', () => {
       art: ['symmetry-painter', 'paper-snowflakes', 'sticker-world', 'stained-glass-studio'],
       music: ['little-music-maker'],
       building: ['train-track-builder', 'gear-factory', 'block-builder'],
-      relax: ['bubble-pop', 'water-ripples', 'magnetic-particles'],
+      relax: ['bubble-pop', 'water-ripples', 'magnetic-particles', 'rock-paper-scissors'],
       town: ['ice-cream-parlor', 'pizza-maker', 'bowling'],
       feelings: ['expression-match', 'feelings-explorer'],
       learning: [

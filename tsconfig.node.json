@@ -17,6 +17,7 @@
     "src/games/*.ts",
     "src/games/*/index.ts",
     "src/games/bowling/*.ts",
+    "src/games/rock-paper-scissors/*.ts",
     "src/games/pizza-maker/*.ts",
     "src/games/ice-cream-parlor/*.ts",
     "src/games/number-trail/*.ts",
