@@ -7,6 +7,14 @@ export interface GameSection {
   games: readonly GameDefinition[];
 }
 
+const PAGE_SIZE = 6;
+
+export interface ShelfPage {
+  index: number;
+  count: number;
+  items: { game: GameDefinition; heading: string }[];
+}
+
 const KEY = 'little-games-library-v1';
 const byId = new Map(GAMES.map((game) => [game.id, game]));
 
@@ -62,6 +70,18 @@ export class GameLibrary {
     } catch {
       // Changes still apply for this session.
     }
+  }
+
+  page(shelf: Shelf, requestedIndex: number, turn: -1 | 0 | 1 = 0): ShelfPage {
+    const items = this.sections(shelf).flatMap(({ heading, games }) =>
+      games.map((game) => ({ game, heading })),
+    );
+    // The last page can disappear when a favorite is removed.
+    const count = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+    const current = Math.max(0, Math.min(requestedIndex, count - 1));
+    const index = (current + turn + count) % count;
+    const start = index * PAGE_SIZE;
+    return { index, count, items: items.slice(start, start + PAGE_SIZE) };
   }
 
   sections(shelf: Shelf): GameSection[] {

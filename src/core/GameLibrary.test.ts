@@ -38,6 +38,45 @@ describe('Little Games town', () => {
     );
   });
 
+  it('pages through the whole library six at a time and wraps both ways', () => {
+    const library = new GameLibrary(memory());
+    const first = library.page('all', 0);
+    const last = library.page('all', 0, -1);
+    expect(first.count).toBe(Math.ceil(GAMES.length / 6));
+    expect(last.index).toBe(first.count - 1);
+    expect(library.page('all', last.index, 1)).toEqual(first);
+    const pages = Array.from({ length: first.count }, (_, index) => library.page('all', index));
+    expect(pages.slice(0, -1).every((page) => page.items.length === 6)).toBe(true);
+    expect(pages.flatMap((page) => page.items.map((item) => item.game))).toEqual(GAMES);
+  });
+
+  it('fills pages across space sections, keeping each game with its heading', () => {
+    const library = new GameLibrary(memory());
+    const first = library.page('space', 0);
+    expect(first.items).toHaveLength(6);
+    const items = Array.from({ length: first.count }, (_, index) =>
+      library.page('space', index),
+    ).flatMap((page) => page.items);
+    for (const section of library.sections('space')) {
+      expect(
+        items.filter((item) => item.heading === section.heading).map((item) => item.game),
+      ).toEqual(section.games);
+    }
+  });
+
+  it('stays on a valid page when the last favorite on a page is removed', () => {
+    const library = new GameLibrary(memory());
+    expect(library.page('favorites', 0, -1)).toEqual({ index: 0, count: 1, items: [] });
+    for (const game of GAMES.slice(0, 7)) library.toggleFavorite(game);
+    const second = library.page('favorites', 0, 1);
+    expect(second.items).toHaveLength(1);
+    library.toggleFavorite(second.items[0]!.game);
+    const remaining = library.page('favorites', second.index);
+    expect(remaining.index).toBe(0);
+    expect(remaining.count).toBe(1);
+    expect(remaining.items).toHaveLength(6);
+  });
+
   it('shares favorites across categories and remembers unique recent games in play order', () => {
     const storage = memory();
     const library = new GameLibrary(storage);

@@ -1,5 +1,5 @@
 import type { PreferencesValue } from '../core/Preferences';
-import type { GameLibrary, Shelf } from '../core/GameLibrary';
+import type { GameLibrary, Shelf, ShelfPage } from '../core/GameLibrary';
 import { CATEGORIES, TOWN, type CategoryId, type GameDefinition } from '../games/registry';
 import './town.css';
 
@@ -96,32 +96,44 @@ export function townSettings({ muted, reducedMotion }: PreferencesValue): string
     </section></div>`;
 }
 
-function card(game: GameDefinition, favorite: boolean): string {
+function card(game: GameDefinition, favorite: boolean, group: string): string {
   const image = game.icon
     ? `<img src="${import.meta.env.BASE_URL}${game.icon.path}" alt="">`
     : game.symbol;
   return `<article style="--accent:#${game.accentColor.toString(16).padStart(6, '0')}">
     <button class="town-play" data-action="play:${game.id}">
       <span class="town-thumbnail" aria-hidden="true">${image}</span>
-      <span><strong>${game.title}</strong><small>${game.description}</small></span>
+      <span class="town-copy">${group ? `<span class="town-group">${group}</span>` : ''}
+        <strong>${game.title}</strong><small>${game.description}</small></span>
     </button>
     <button class="town-star" data-action="star:${game.id}" aria-label="Favorite ${game.title}" aria-pressed="${favorite}">${star}</button>
   </article>`;
 }
 
-export function gameShelf(shelf: Shelf, library: GameLibrary, muted: boolean): string {
-  const sections = library.sections(shelf);
-  const empty =
-    shelf === 'favorites'
-      ? 'Tap the star beside a game to save it here.'
-      : 'Games you play will appear here.';
-  const content = sections.some((section) => section.games.length)
-    ? sections
-        .map(
-          ({ heading, games }) => `${heading ? `<h2>${heading}</h2>` : ''}
-      <div class="town-cards">${games.map((game) => card(game, library.isFavorite(game))).join('')}</div>`,
-        )
-        .join('')
-    : `<section class="town-options"><p>${empty}</p><button data-action="all">All Games</button></section>`;
-  return `<div class="town-page">${heading(shelf, muted)}${content}</div>`;
+export function gameShelf(
+  shelf: Shelf,
+  { index, count, items }: ShelfPage,
+  library: GameLibrary,
+  muted: boolean,
+): string {
+  const header = heading(shelf, muted);
+  if (!items.length) {
+    const empty =
+      shelf === 'favorites'
+        ? 'Tap the star beside a game to save it here.'
+        : 'Games you play will appear here.';
+    return `<div class="town-page">${header}<section class="town-options"><p>${empty}</p>
+      <button data-action="all">All Games</button></section></div>`;
+  }
+
+  const cards = items.map(({ game, heading }) => card(game, library.isFavorite(game), heading));
+  return `<div class="town-page town-shelf">
+    ${header}
+    <div class="town-browser">
+      ${count > 1 ? `<button class="town-turn" data-action="prev-page" aria-label="Previous page">${arrow}</button>` : ''}
+      <div class="town-cards">${cards.join('')}</div>
+      ${count > 1 ? `<button class="town-turn" data-action="next-page" aria-label="Next page">${arrow}</button>` : ''}
+    </div>
+    <div class="town-count" role="status">Page ${index + 1} / ${count}</div>
+  </div>`;
 }

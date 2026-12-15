@@ -191,70 +191,132 @@
 .town-page h1 {
   font-size: clamp(26px, 4.3cqw, 54px);
 }
-.town-page h2 {
-  margin: 0.7em 0 0.45em;
-  font-size: clamp(24px, 2.8cqw, 36px);
+.town-shelf {
+  --gutter: clamp(8px, 1.4cqw, 22px);
+  --row-gap: clamp(10px, 2.2cqh, 22px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--row-gap);
+  width: min(100%, 1640px);
+  height: 100cqh;
+  padding: 8px var(--gutter) 10px;
 }
-.town-page h2:first-of-type {
-  margin-top: 0;
+.town-shelf header {
+  position: static;
+  min-height: 64px;
+  background: none;
+  padding: 0;
 }
-.town-page button {
-  scroll-margin-block: max(108px, 8cqw) 14px;
+.town-shelf header h1 {
+  line-height: 1.18;
+}
+.town-browser {
+  display: flex;
+  gap: var(--gutter);
+}
+.town-shelf .town-turn {
+  flex: 0 0 clamp(64px, 7.6cqw, 108px);
+  padding: 0;
+  border-radius: clamp(18px, 2.6cqw, 34px);
+  background: #76e5a1;
+}
+.town-turn svg {
+  width: 64%;
+  height: auto;
+}
+.town-shelf [data-action='next-page'] {
+  background: #68baff;
+}
+.town-turn[data-action='next-page'] svg {
+  transform: rotate(180deg);
+}
+.town-count {
+  justify-self: center;
+  border-radius: 999px;
+  background: #6b37ae;
+  color: white;
+  padding: 0.23em 1.2em;
+  font-size: clamp(18px, 3.5cqh, 28px);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px #401b72;
 }
 .town-cards {
+  --rows: 3;
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 376px), 1fr));
-  gap: 22px 18px;
+  align-content: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max(64px, (100% + var(--row-gap)) / var(--rows) - var(--row-gap));
+  gap: var(--row-gap) var(--gutter);
+}
+.town-cards article:only-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 650px);
 }
 .town-cards article {
+  container: game-card / size;
   display: flex;
   align-items: center;
-  width: 100%;
-  max-width: 690px;
-  justify-self: center;
-  border-radius: 28px;
-  border: 3px solid var(--ink);
+  border-radius: clamp(17px, 3cqh, 28px);
   background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 35%, white), white 70%);
-  box-shadow: 0 5px var(--ink);
-  padding: 6px;
+  box-shadow:
+    inset 0 0 0 3px var(--ink),
+    0 4px var(--ink);
 }
 .town-cards article button {
   background: transparent;
   border: none;
   box-shadow: none;
-  border-radius: 20px;
-  padding: 8px;
+  border-radius: 17px;
+  padding: 4px 8px;
+}
+.town-cards article button:focus-visible {
+  outline-offset: -5px;
 }
 .town-cards .town-play {
   flex: 1;
   align-self: stretch;
   justify-content: flex-start;
   text-align: left;
-  gap: 14px;
-  min-height: 130px;
+  gap: clamp(6px, 3cqw, 16px);
+  padding-left: clamp(10px, 4cqw, 22px);
+}
+.town-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .town-play strong {
   display: block;
-  font-size: clamp(21px, 1.8cqw, 27px);
+  font-size: clamp(16px, min(5.6cqw, 32cqh), 27px);
+  text-wrap: balance;
 }
-.town-play small {
-  display: block;
-  margin-top: 6px;
+.town-play small,
+.town-group {
+  display: none;
   font:
-    600 16px/1.25 Arial,
+    600 clamp(14px, 3.5cqw, 17px) / 1.2 Arial,
     sans-serif;
   color: #35536d;
+}
+.town-group {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+.town-play small {
+  margin-top: 6px;
 }
 .town-thumbnail {
   flex: none;
   display: grid;
   place-items: center;
-  width: clamp(72px, 7cqw, 102px);
+  width: min(20cqw, 72cqh, 102px);
   aspect-ratio: 1;
   border: 3px solid;
   border-radius: 50%;
   background: var(--accent);
-  font-size: 40px;
+  font-size: min(11cqw, 39cqh, 52px);
   overflow: hidden;
 }
 .town-thumbnail img {
@@ -264,13 +326,57 @@
   min-width: 0;
 }
 .town-star svg {
-  width: 44px;
-  height: 44px;
+  width: clamp(32px, 11cqw, 48px);
+  height: auto;
   fill: white;
+}
+@container game-card (width >= 300px) {
+  .town-star {
+    margin-right: 6px;
+  }
 }
 .town-star[aria-pressed='true'] svg {
   fill: #ffdc26;
 }
+
+/* Reserve space for titles and favorites first. Show details when the card fits them. */
+@container game-card (width >= 320px) and (height >= 140px) {
+  .town-play small {
+    display: block;
+  }
+}
+@container game-card (width >= 320px) and (height >= 170px) {
+  .town-group {
+    display: block;
+  }
+}
+@container game-card (width < 240px) {
+  .town-thumbnail {
+    display: none;
+  }
+}
+@container game-card (width < 285px) {
+  .town-play strong {
+    font-size: clamp(14px, 7cqw, 17px);
+  }
+}
+@container town (width < 540px) and (height >= 540px) {
+  .town-cards {
+    --rows: 6;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container town (height < 380px) or ((width < 540px) and (height < 600px)) {
+  .town-shelf {
+    --row-gap: 7px;
+    padding-block: 3px 6px;
+  }
+  .town-count {
+    font-size: 16px;
+    padding-block: 2px;
+  }
+}
+
 .town-options {
   display: grid;
   width: min(95%, 510px);
@@ -296,7 +402,7 @@
 }
 
 @media (hover: hover) {
-  .town-hub button:hover {
+  .town-hub button:hover:where(:not(.town-turn)) {
     background-color: #fff1ad;
   }
   .town-hub .town-place:hover:not(:focus-visible, :active) {
@@ -418,16 +524,5 @@
 @container (width < 540px) {
   .town-page h1 {
     font-size: 23px;
-  }
-  .town-cards .town-play {
-    gap: 9px;
-    padding: 5px;
-  }
-  .town-thumbnail {
-    width: 60px;
-    font-size: 32px;
-  }
-  .town-play small {
-    font-size: 15px;
   }
 }
