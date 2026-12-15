@@ -1,22 +1,24 @@
 import type { PreferencesValue } from '../core/Preferences';
 import type { GameLibrary, Shelf } from '../core/GameLibrary';
-import { CATEGORIES, type TOWN, type GameDefinition } from '../games/registry';
+import { CATEGORIES, TOWN, type CategoryId, type GameDefinition } from '../games/registry';
 import './town.css';
 
-// Source coordinates in LittleGameTownScreen.png. Keep each building and its sign
+// Source coordinates in LittleGameTownScreen-expanded.png. Keep each building and its sign
 // in one target. The same bounds supply the individual tiles on narrow screens.
 type Rect = [x: number, y: number, width: number, height: number];
 const map: Rect = [16, 112, 1640, 728];
-const buildings: Record<keyof typeof TOWN, Rect> = {
-  space: [185, 122, 368, 252],
-  art: [635, 122, 396, 252],
-  music: [1100, 122, 336, 250],
-  animals: [176, 375, 389, 202],
-  town: [628, 375, 430, 204],
-  building: [1152, 373, 385, 202],
-  puzzles: [202, 580, 313, 244],
-  learning: [626, 581, 370, 243],
-  world: [1150, 576, 302, 248],
+const buildings: Record<CategoryId, Rect> = {
+  relax: [148, 122, 306, 245],
+  space: [460, 122, 298, 245],
+  art: [778, 122, 326, 245],
+  music: [1137, 122, 288, 245],
+  animals: [226, 368, 366, 210],
+  town: [628, 368, 426, 210],
+  building: [1123, 368, 374, 210],
+  puzzles: [147, 579, 287, 241],
+  feelings: [450, 579, 322, 241],
+  learning: [786, 579, 341, 241],
+  world: [1161, 579, 300, 241],
 };
 
 function artwork([x, y, width, height]: Rect): string {
@@ -27,16 +29,13 @@ function artwork([x, y, width, height]: Rect): string {
     --ratio:${width}/${height}`;
 }
 
-function destination(id: keyof typeof TOWN): string {
-  const rect = buildings[id];
-  const [x, y, w, h] = rect;
+function destination(id: CategoryId): string {
+  const [x, y, w, h] = buildings[id];
   const bounds = `left:${(100 * (x - map[0])) / map[2]}%;top:${(100 * (y - map[1])) / map[3]}%;
     --w:${(100 * w) / map[2]}%;--h:${(100 * h) / map[3]}%`;
   // On small screens use live text instead of the painted signs.
-  const cropHeight = h - 57;
-  const cropWidth = cropHeight * 2.2;
-  return `<button data-action="${id}" class="town-place" aria-label="${CATEGORIES[id]}" style="${bounds}">
-    ${icon([x + (w - cropWidth) / 2, y, cropWidth, cropHeight])}<strong>${CATEGORIES[id]}</strong></button>`;
+  return `<button data-action="${id}" class="town-place" aria-label="${TOWN[id]}" style="${bounds}">
+    ${icon([x, y, w, h - 60])}<strong>${TOWN[id]}</strong></button>`;
 }
 
 function icon(rect: Rect): string {
@@ -67,11 +66,9 @@ export function townHome(muted: boolean): string {
       <div><button data-action="settings" aria-label="Settings">${icon([1482, 30, 46, 46])}</button>${sound(muted)}</div>
     </header>
     <nav aria-label="Explore the town" class="town-map town-art" style="${artwork(map)}">
-      ${(Object.keys(buildings) as (keyof typeof TOWN)[]).map(destination).join('')}
+      ${(Object.keys(TOWN) as CategoryId[]).map(destination).join('')}
     </nav>
     <nav class="town-shortcuts" aria-label="Shortcuts">
-      <button data-action="relax"><svg aria-hidden="true" viewBox="0 0 64 64" fill="#70ddf4" stroke="currentColor" stroke-width="3"><circle cx="23" cy="39" r="19"/><circle cx="46" cy="15" r="12" fill="#9eeacf"/><circle cx="52" cy="44" r="8" fill="#e4b8fd"/><path d="M12 37Q13 30 20 28M40 14Q41 10 45 10" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="5"/></svg>${CATEGORIES.relax}</button>
-      <button data-action="feelings" aria-label="${CATEGORIES.feelings}"><svg aria-hidden="true" viewBox="0 0 64 64" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path fill="#ff8e9b" d="M32 58C-25 22 13 -8 32 15C51 -8 89 22 32 58Z"/><path fill="none" d="M21 25V28M43 25V28M25 35Q32 44 39 35"/></svg>Feelings</button>
       ${shortcuts.map(([action, name, rect]) => `<button data-action="${action}">${icon([...rect])}${name}</button>`).join('')}
     </nav>
   </div>`;

@@ -7,6 +7,7 @@ import { feelings } from './feelings';
 import type { TouchControlProfile } from '../input/TouchControlProfile';
 
 export const TOWN = {
+  relax: 'Relax & Play',
   space: 'Space Station',
   art: 'Art Studio',
   music: 'Music Room',
@@ -14,11 +15,12 @@ export const TOWN = {
   town: 'Little Town',
   building: 'Builder’s Workshop',
   puzzles: 'Puzzle Corner',
+  feelings: 'Feelings',
   learning: 'Learning Lab',
   world: 'World Explorer',
 } as const;
 
-export const CATEGORIES = { ...TOWN, relax: 'Relax & Play', feelings: 'Me & My Feelings' } as const;
+export const CATEGORIES = { ...TOWN, feelings: 'Me & My Feelings' } as const;
 export type CategoryId = keyof typeof CATEGORIES;
 
 export interface GameDefinition {
