@@ -40,6 +40,25 @@
   display: grid;
   grid-template: repeat(4, 1fr) / repeat(6, 1fr);
 }
+/* The board handles gestures while the buttons remain keyboard accessible. */
+.en .en-cells[data-surface] {
+  cursor: grab;
+}
+.en .en-cells[data-surface]:active {
+  cursor: grabbing;
+}
+.en-cells[data-surface] button {
+  pointer-events: none;
+}
+.gear-slot {
+  color: #9d3027;
+}
+.gear-slot[data-valid='true'] {
+  color: #086444;
+}
+.gear-slot[data-valid='true'] path {
+  display: none;
+}
 .en .en-cells button[data-action] {
   margin: 0;
   padding: 0;

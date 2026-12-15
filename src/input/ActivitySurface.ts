@@ -6,6 +6,7 @@ export class ActivitySurface {
   private pointer?: number;
   private bounds?: DOMRect;
   private trace = false;
+  private cancelOutside = false;
   private x = 0;
   private y = 0;
 
@@ -45,6 +46,7 @@ export class ActivitySurface {
         );
     }
     this.trace = surface.hasAttribute('data-trace');
+    this.cancelOutside = surface.hasAttribute('data-cancel-outside');
     this.pointer = event.pointerId;
     this.root.setPointerCapture(event.pointerId);
     this.send(event, 'start');
@@ -64,8 +66,12 @@ export class ActivitySurface {
   private send(event: PointerEvent, phase: TraceAction['phase']): void {
     const b = this.bounds;
     if (!b || !b.width || !b.height) return;
-    this.x = Math.max(0, Math.min(1, (event.clientX - b.left) / b.width));
-    this.y = Math.max(0, Math.min(1, (event.clientY - b.top) / b.height));
+    const x = (event.clientX - b.left) / b.width;
+    const y = (event.clientY - b.top) / b.height;
+    if (this.cancelOutside && phase === 'end' && (x < 0 || x > 1 || y < 0 || y > 1))
+      phase = 'cancel';
+    this.x = Math.max(0, Math.min(1, x));
+    this.y = Math.max(0, Math.min(1, y));
     this.state.requestTrace({ phase, x: this.x, y: this.y });
   }
   private release(): void {
