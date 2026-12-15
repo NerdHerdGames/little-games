@@ -10,6 +10,15 @@ export interface StatesPuzzle {
 
 export const AUTO_PLACE_AFTER_ATTEMPTS = 5;
 
+/** Keep the name picker alphabetical even though the pieces are shuffled. */
+export function statePage(placed: readonly string[], page: number) {
+  const remaining = STATES.filter((state) => !placed.includes(state.id));
+  const size = 6;
+  const count = Math.max(1, Math.ceil(remaining.length / size));
+  const index = ((page % count) + count) % count;
+  return { index, count, states: remaining.slice(index * size, (index + 1) * size) };
+}
+
 export function createStatesPuzzle(random: () => number = Math.random): StatesPuzzle {
   const order = STATES.map(({ id }) => id);
   for (let i = order.length - 1; i > 0; i--) {
