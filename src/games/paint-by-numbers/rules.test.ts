@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { Painting, SAMPLE_SIZE } from './rules';
-import { CATEGORIES, COLORS, PICTURES, thumbnail } from './art';
+import { CATEGORIES, COLORS, PICTURES, picturePage, thumbnail } from './art';
 import { PLANETS } from '../../data/planets';
 
 const segment = (x1: number, y1: number, x2 = x1, y2 = y1) => ({
   from: { x: x1, y: y1 },
   to: { x: x2, y: y2 },
+});
+
+describe('picture gallery', () => {
+  it.each(CATEGORIES)('pages through every $title picture and wraps both ways', ({ id }) => {
+    const pictures = PICTURES.filter((picture) => picture.category === id);
+    const { count } = picturePage(id, 0);
+    expect(count).toBe(Math.ceil(pictures.length / 6));
+    const pages = Array.from({ length: count }, (_, i) => picturePage(id, i).items);
+    expect(pages.flat()).toEqual(pictures);
+    expect(picturePage(id, -1).index).toBe(count - 1);
+    expect(picturePage(id, count).index).toBe(0);
+  });
 });
 
 describe('number-matched brush coverage', () => {

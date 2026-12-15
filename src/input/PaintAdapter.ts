@@ -16,6 +16,7 @@ export class PaintAdapter {
     canvas.addEventListener('pointercancel', this.release, options);
     canvas.addEventListener('lostpointercapture', this.release, options);
     window.addEventListener('blur', this.release, options);
+    window.addEventListener('resize', this.release, options);
     document.addEventListener('visibilitychange', this.release, options);
     state.clearPaint();
   }

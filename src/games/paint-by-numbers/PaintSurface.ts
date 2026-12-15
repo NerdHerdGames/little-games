@@ -148,7 +148,10 @@ export class PaintSurface {
     ctx.fillRect(0, 0, this.picture.width, this.picture.height);
     ctx.drawImage(this.ink, 0, 0);
     ctx.drawImage(this.outlines, 0, 0);
-    ctx.font = 'bold 22px Arial';
+    // Compensate for downscaling without obscuring narrow regions like planet rings.
+    const scale = this.canvas.clientWidth / this.picture.width;
+    const fontSize = Math.min(36, Math.max(22, 14 / scale));
+    ctx.font = `bold ${fontSize}px Arial`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const id of this.painting.visibleRegions) {
@@ -156,7 +159,7 @@ export class PaintSurface {
       const { x, y } = this.labels[id]!;
       ctx.fillStyle = '#ffffffed';
       ctx.beginPath();
-      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.arc(x, y, fontSize * 0.62, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#344757';
       ctx.fillText(String(this.picture.regions[id]!.color), x, y + 1);

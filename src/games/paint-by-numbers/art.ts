@@ -905,3 +905,11 @@ export const PICTURES: readonly Picture[] = [
 export function thumbnail(p: Picture): string {
   return `<svg viewBox="${p.origin?.x ?? 0} ${p.origin?.y ?? 0} ${p.width} ${p.height}" aria-hidden="true" focusable="false"><g stroke="#344757" stroke-width="5" stroke-linejoin="round">${p.regions.map((r) => `<path d="${r.path}" fill="${COLORS[r.color - 1]!.hex}"/>`).join('')}</g><g stroke="#344757" stroke-width="5" fill="#344757" font-family="Arial" font-size="22" text-anchor="middle">${p.details.join('')}</g></svg>`;
 }
+
+export function picturePage(category: CategoryId, requested: number) {
+  const pictures = PICTURES.filter((p) => p.category === category);
+  const size = 6;
+  const count = Math.ceil(pictures.length / size);
+  const index = ((requested % count) + count) % count;
+  return { index, count, items: pictures.slice(index * size, (index + 1) * size) };
+}
