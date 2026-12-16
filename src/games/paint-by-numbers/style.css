@@ -228,7 +228,7 @@
   margin: 4px;
 }
 .paint-dialog [data-action='keep'],
-.paint-celebration button {
+.paint-celebration [data-action='show-picture'] {
   background: #a3eadc;
 }
 .paint-dialog [data-action='clear'] {

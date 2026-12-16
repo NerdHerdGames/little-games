@@ -15,7 +15,7 @@ export const COLORS = [
   { name: 'Cream', hex: '#f2ddb6' },
   { name: 'Golden brown', hex: '#ca8a42' },
   { name: 'Dark gray', hex: '#737d87' },
-  { name: 'Rust', hex: '#c67c5a' },
+  { name: 'Rust red', hex: '#c94336' },
   { name: 'Aqua', hex: '#92d9d9' },
   { name: 'Frost', hex: '#edf5fa' },
   { name: 'Pale aqua', hex: '#c5efea' },
@@ -26,6 +26,7 @@ export const COLORS = [
   { name: 'Chestnut', hex: '#925946' },
   { name: 'Stone', hex: '#bcb2a7' },
   { name: 'Peach', hex: '#eac8a4' },
+  { name: 'Rose brown', hex: '#ad827b' },
 ] as const;
 
 export interface Region {

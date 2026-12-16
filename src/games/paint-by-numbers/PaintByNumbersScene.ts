@@ -97,6 +97,7 @@ export class PaintByNumbersScene extends Phaser.Scene {
       if (completed) {
         playPlacementTone(preferences.current.muted);
         this.refreshProgress();
+        if (this.surface.painting.progress === 1) this.setDialog('celebration', true);
       }
     }
     const activation = this.menu.readActivation();
@@ -202,7 +203,7 @@ export class PaintByNumbersScene extends Phaser.Scene {
           );
         })
         .join('')}</div></aside></div>
-      <div class="paint-dialog paint-celebration" hidden role="dialog" aria-modal="true" aria-labelledby="paint-done"><div><h2 id="paint-done">Look what you made!</h2><p>Every number has found its color.</p>${button('back', 'Choose another picture')}</div></div>
+      <div class="paint-dialog paint-celebration" hidden role="dialog" aria-modal="true" aria-labelledby="paint-done"><div><h2 id="paint-done">Look what you made!</h2><p>Every number has found its color.</p>${button('show-picture', 'Show ' + picture.title)}${button('back', 'Choose another picture')}</div></div>
 <div class="paint-dialog paint-reset" hidden role="dialog" aria-modal="true" aria-labelledby="paint-reset-title"><div><h2 id="paint-reset-title">Start this picture again?</h2><p>This will clear the colors on this picture.</p>${button('keep', 'Keep coloring')}${button('clear', 'Clear picture')}</div></div>`);
     const placeholder = this.menu.root.querySelector<HTMLCanvasElement>('canvas')!;
     if (reuse) placeholder.replaceWith(this.canvas!);
@@ -220,7 +221,6 @@ export class PaintByNumbersScene extends Phaser.Scene {
     const count = this.menu.root.querySelector('[data-progress-count]');
     if (count)
       count.textContent = `${painting.complete.size} / ${painting.visibleRegions.length} sections`;
-    const allDone = painting.progress === 1;
     for (const color of COLORS.keys()) {
       const number = color + 1;
       const swatch = this.menu.root.querySelector(`[data-action="color:${number}"]`);
@@ -238,13 +238,13 @@ export class PaintByNumbersScene extends Phaser.Scene {
     }
     const status = this.menu.root.querySelector('[data-color-status]');
     if (status) status.textContent = `Number ${this.selected} · ${COLORS[this.selected - 1]!.name}`;
-    if (allDone) this.setDialog('celebration', true);
-    else this.menu.refreshButtons();
+    this.menu.refreshButtons();
   }
 
   private activate(id: string): void {
     if (this.resetPending && !['keep', 'clear'].includes(id)) return;
     if (id === 'back') this.back();
+    else if (id === 'show-picture') this.setDialog('celebration', false);
     else if (id === 'mute') {
       preferences.toggleMute();
       const control = this.menu.root.querySelector('[data-action="mute"]');
@@ -284,7 +284,7 @@ export class PaintByNumbersScene extends Phaser.Scene {
     } else if (this.canvas) this.adapter = new PaintAdapter(this.canvas, actions);
     this.menu.refreshButtons();
     if (open) dialog.querySelector('button')?.focus();
-    else this.focusAction('reset');
+    else this.focusAction(name === 'celebration' ? 'back' : 'reset');
   }
 
   private back(): void {

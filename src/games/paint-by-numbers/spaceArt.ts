@@ -21,7 +21,8 @@ const red = 1,
   ice = 21,
   chestnut = 22,
   stone = 23,
-  peach = 24;
+  peach = 24,
+  roseBrown = 25;
 const detail = (region: Region): Region => ({ ...region, tapToFill: true });
 const world = (id: string, title: string, regions: Region[], details: string[] = []): Picture =>
   picture(
@@ -190,7 +191,7 @@ function jupiter() {
     disk(cream, 0, -223),
     layer(-159, 27, gold, -88),
     layer(-62, 23, cream, -3),
-    layer(27, 16, rust, 75, -135),
+    layer(27, 16, gold, 75, -135),
     shape(
       'M 193 449 Q436 493 549 447 Q620 373 690 446 Q751 468 807 449 A325 303 0 0 1 193 449 Z',
       cream,
@@ -284,7 +285,7 @@ function dwarf(id: string, name: string) {
     }
     case 'makemake':
       return page(
-        globe(278).disk(rust, -55, -32),
+        globe(278).disk(roseBrown, -55, -32),
         shape('M 258 487 Q570 706 752 233 A278 278 0 0 1 258 487 Z', chestnut, 627, 514),
         ellipse(841, 167, 44, 44, slate),
       );
