@@ -1,3 +1,4 @@
+import { modelExtent, modelPitch } from '../../core/planetShapes';
 import type { ViewGesture } from '../../input/ActionState';
 import { getMoon, type MoonData, type MoonSystem } from './systems';
 
@@ -22,7 +23,7 @@ export const createExplorer = (): ExplorerState => ({
   yaw: 0,
   pitch: 0.36,
   zoom: 1,
-  spin: 2.4,
+  spin: 0,
   orbitTime: 0,
   playing: true,
   showOrbit: true,
@@ -37,7 +38,14 @@ export const changeView = (
   system: MoonSystem,
 ): ExplorerState => {
   if (target.startsWith('moon:') && !getMoon(system, target.slice(5))) return state;
-  return { ...state, target, yaw: 0, pitch: 0.36, zoom: 1 };
+  return {
+    ...state,
+    target,
+    spin: target === 'planet' ? 0 : state.spin,
+    yaw: 0,
+    pitch: target === 'planet' ? modelPitch(system.id) : 0.36,
+    zoom: 1,
+  };
 };
 
 export const moveView = (state: ExplorerState, gesture: ViewGesture): ExplorerState => {
@@ -58,7 +66,7 @@ export const advanceExplorer = (
   if (!state.playing || reducedMotion || !Number.isFinite(seconds) || seconds <= 0) return state;
   return {
     ...state,
-    spin: wrap(state.spin + seconds * 0.07),
+    spin: (state.spin + seconds * 0.055) % (100 * TAU),
     orbitTime: state.orbitTime + seconds,
   };
 };
@@ -66,6 +74,7 @@ export const advanceExplorer = (
 export const stepMoons = (state: ExplorerState): ExplorerState => ({
   ...state,
   playing: false,
+  spin: state.spin + 0.11,
   orbitTime: state.orbitTime + 2,
 });
 
@@ -103,6 +112,6 @@ export const viewDistance = (system: MoonSystem, state: ExplorerState): number =
       ? (displayOrbit(system, system.moons.length - 1).radius + 0.8) * 3.8
       : moon
         ? displayMoonRadius(system, moon) * 4.1
-        : 4.1;
+        : 4.5 * modelExtent(system.id);
   return base / state.zoom;
 };

@@ -115,13 +115,8 @@
   overflow: auto;
 }
 .moon-picker {
-  padding: 30px clamp(18px, 4vw, 60px);
+  padding: 30px clamp(18px, 4vw, 60px) 8px;
   overflow: auto;
-}
-.moon-picker h2 {
-  margin: 8px 0;
-  font-size: clamp(26px, 3vw, 38px);
-  letter-spacing: -1px;
 }
 .moon-picker > p {
   color: #d2e0ee;
@@ -131,7 +126,7 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
-  margin: 24px 0;
+  margin-bottom: 24px;
 }
 .earth-moon-explorer .moon-world {
   display: grid;
@@ -156,7 +151,14 @@
   color: #c3d7e8;
 }
 .moon-picker-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   font-size: 13px;
+}
+.moon-picker-note span:last-child {
+  margin-left: auto;
+  text-align: right;
 }
 .moon-system-targets {
   grid-template-columns: repeat(2, minmax(0, 1fr));

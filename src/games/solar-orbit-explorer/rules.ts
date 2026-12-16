@@ -1,3 +1,5 @@
+import { modelExtent, modelPitch } from '../../core/planetShapes';
+import { FACTS_BY_PLANET } from '../../data/planets';
 import type { ViewGesture } from '../../input/ActionState';
 
 // Display sizes and spacing are deliberately compressed; speeds preserve faster inner orbits.
@@ -92,9 +94,68 @@ export const PLANETS = [
   },
 ] as const;
 
-export type Planet = (typeof PLANETS)[number];
+// Keep the two classifications separate. Orbit spacing and speeds are compressed for the tablet.
+export const DWARF_PLANETS = [
+  {
+    id: 'ceres',
+    name: 'Ceres',
+    radius: 0.125,
+    orbit: 6.05,
+    speed: 1.35,
+    phase: 2.7,
+    color: 0xaba5a0,
+  },
+  {
+    id: 'pluto',
+    name: 'Pluto',
+    radius: 0.165,
+    orbit: 14.4,
+    speed: 0.35,
+    phase: 3.23,
+    color: 0xd6b38a,
+  },
+  {
+    id: 'haumea',
+    name: 'Haumea',
+    radius: 0.157,
+    orbit: 15.55,
+    speed: 0.31,
+    phase: 5.03,
+    color: 0xcfe9ef,
+  },
+  {
+    id: 'makemake',
+    name: 'Makemake',
+    radius: 0.138,
+    orbit: 16.65,
+    speed: 0.29,
+    phase: 1.93,
+    color: 0xc67c5a,
+  },
+  {
+    id: 'eris',
+    name: 'Eris',
+    radius: 0.16,
+    orbit: 17.85,
+    speed: 0.19,
+    phase: 5.98,
+    color: 0xe8edf1,
+  },
+] as const;
+export const WORLDS = [...PLANETS, ...DWARF_PLANETS] as const;
+export type Planet = (typeof WORLDS)[number];
 export type ViewTarget = 'system' | 'sun' | Planet['id'];
-export const VIEW_TARGETS: readonly ViewTarget[] = ['system', 'sun', ...PLANETS.map((p) => p.id)];
+export const MAIN_TARGETS: readonly ViewTarget[] = ['system', 'sun', ...PLANETS.map((p) => p.id)];
+export const VIEW_TARGETS: readonly ViewTarget[] = [
+  ...MAIN_TARGETS,
+  ...DWARF_PLANETS.map((p) => p.id),
+];
+export const isDwarf = (id: ViewTarget): id is (typeof DWARF_PLANETS)[number]['id'] =>
+  DWARF_PLANETS.some((p) => p.id === id);
+
+export function outerRadius(planet: Planet) {
+  return planet.radius * modelExtent(planet.id);
+}
 export const isViewTarget = (value: string): value is ViewTarget =>
   VIEW_TARGETS.some((target) => target === value);
 export const SUN_RADIUS = 0.95;
@@ -104,6 +165,7 @@ export interface ExplorerState {
   pitch: number;
   zoom: number;
   spin: number;
+  focusSpin: number;
   phases: readonly number[];
   playing: boolean;
   showOrbit: boolean;
@@ -118,15 +180,18 @@ export const createExplorer = (): ExplorerState => ({
   pitch: 0.65,
   zoom: 1,
   spin: 0,
-  phases: PLANETS.map((p) => p.phase),
+  focusSpin: 0,
+  phases: WORLDS.map((p) => p.phase),
   playing: true,
   showOrbit: true,
 });
 export const changeView = (state: ExplorerState, target: ViewTarget): ExplorerState => ({
   ...state,
   target,
+  // Start close-ups on recognizable landmarks without moving the worlds in their orbits.
+  focusSpin: target === 'system' ? 0 : state.spin,
   yaw: 0,
-  pitch: target === 'system' ? 0.65 : 0.28,
+  pitch: target === 'system' ? 0.65 : target === 'sun' ? 0.28 : modelPitch(target),
   zoom: 1,
 });
 export const moveView = (state: ExplorerState, gesture: ViewGesture): ExplorerState => {
@@ -146,9 +211,9 @@ export const advanceExplorer = (
   if (!state.playing || reducedMotion || !Number.isFinite(seconds) || seconds <= 0) return state;
   return {
     ...state,
-    spin: wrap(state.spin + seconds * 0.09),
-    phases: PLANETS.map((planet, index) =>
-      wrap((state.phases[index] ?? planet.phase) + seconds * 0.06 * planet.speed),
+    spin: (state.spin + seconds * 0.055) % (100 * TAU),
+    phases: WORLDS.map((planet, index) =>
+      wrap((state.phases[index] ?? planet.phase) - seconds * 0.06 * planet.speed),
     ),
   };
 };
@@ -161,12 +226,34 @@ export const planetPosition = (planet: Planet, phase: number) => ({
   y: 0,
   z: Math.sin(phase) * planet.orbit,
 });
-export const viewDistance = (state: ExplorerState): number => {
-  const planet = PLANETS.find((p) => p.id === state.target);
-  const radius = planet ? planet.radius * (planet.id === 'saturn' ? 1.9 : 1) : SUN_RADIUS;
-  return (state.target === 'system' ? 48 : radius * 4.5) / state.zoom;
-};
+// A lower viewing angle lets the orbits fill a wide, short stage.
+export function viewPitch(state: ExplorerState, aspect: number): number {
+  return state.target === 'system' ? state.pitch * clamp(1.4 / aspect, 0.68, 1) : state.pitch;
+}
+
+/** Fit the outer orbit to both axes of a 36-degree perspective camera at default zoom. */
+export function viewDistance(state: ExplorerState, aspect = 1): number {
+  if (state.target !== 'system') {
+    const planet = WORLDS.find((p) => p.id === state.target);
+    const radius = planet ? outerRadius(planet) : SUN_RADIUS;
+    return (radius * 4.5 * Math.max(1, 1 / aspect)) / state.zoom;
+  }
+  const radius = WORLDS[WORLDS.length - 1]!.orbit + 0.6;
+  const focal = 1 / Math.tan(Math.PI / 10);
+  const pitch = viewPitch(state, aspect);
+  const tilt = Math.cos(pitch);
+  const horizontal = Math.hypot(focal / aspect, tilt);
+  const vertical = Math.abs(Math.sin(pitch)) * focal + tilt;
+  // At 2.2x zoom the camera must still remain outside the outermost orbit.
+  return (radius * Math.max(horizontal, vertical, 2.35)) / state.zoom;
+}
+
 export const worldFacts = (target: ViewTarget) => {
+  if (isDwarf(target)) {
+    const world = DWARF_PLANETS.find((p) => p.id === target)!;
+    const [first, second, fact] = FACTS_BY_PLANET[target];
+    return { title: world.name + ' · Dwarf planet', detail: first + ' ' + second, fact };
+  }
   const planet = PLANETS.find((p) => p.id === target);
   if (planet) return { title: `Hello, ${planet.name}!`, detail: planet.detail, fact: planet.fact };
   return target === 'sun'
@@ -176,8 +263,8 @@ export const worldFacts = (target: ViewTarget) => {
         fact: 'The Sun is a star. Its light and warmth help life on Earth.',
       }
     : {
-        title: 'One Sun, eight planets',
-        detail: 'Watch the planets travel around the Sun. Choose any world for a closer look!',
+        title: 'Our solar system',
+        detail: 'Eight planets and five dwarf planets travel around the Sun.',
         fact: 'The inner planets travel around the Sun faster than the outer planets.',
       };
 };

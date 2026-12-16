@@ -1,21 +1,21 @@
+import { createPlanetModel, halo, planetAssets, surfaceUrl } from '../../core/PlanetModel';
+import { modelRotation } from '../../core/planetShapes';
+import { OrbitLabels } from './OrbitLabels';
 import {
-  ACESFilmicToneMapping,
   AmbientLight,
-  BackSide,
   BufferGeometry,
-  CanvasTexture,
-  DoubleSide,
+  DirectionalLight,
   Float32BufferAttribute,
+  type Group,
   LineBasicMaterial,
   LineLoop,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
+  type MeshStandardMaterial,
   PerspectiveCamera,
   PointLight,
   Points,
   PointsMaterial,
-  RingGeometry,
   Scene,
   SphereGeometry,
   SRGBColorSpace,
@@ -24,84 +24,59 @@ import {
   WebGLRenderer,
   type Material,
   type Texture,
+  type Object3D,
 } from 'three';
 import {
-  PLANETS,
+  WORLDS,
+  isDwarf,
+  outerRadius,
   planetPosition,
   SUN_RADIUS,
   viewDistance,
+  viewPitch,
   type ExplorerState,
   type Planet,
+  type ViewTarget,
 } from './rules';
 
 interface Body {
   planet: Planet;
+  axis: Group;
   mesh: Mesh<SphereGeometry, MeshStandardMaterial>;
   orbit: LineLoop;
-  label: HTMLElement;
 }
 
-/** Locally drawn surface maps, with the existing NASA map reused for Earth. */
-const surfaceMap = (planet: Planet): CanvasTexture => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Surface drawing is unavailable.');
-  ctx.fillStyle = `#${planet.color.toString(16).padStart(6, '0')}`;
-  ctx.fillRect(0, 0, 512, 256);
-  for (let row = 0; row < 256; row += 1) {
-    const bands = planet.id === 'jupiter' || planet.id === 'saturn';
-    const shade = Math.sin(row * (bands ? 0.16 : 0.032)) * (bands ? 0.18 : 0.04);
-    ctx.fillStyle = shade > 0 ? `rgba(255,255,255,${shade})` : `rgba(55,22,9,${-shade})`;
-    ctx.fillRect(0, row, 512, 1);
-  }
-  if (planet.id === 'mercury' || planet.id === 'mars') {
-    for (let index = 0; index < 75; index += 1) {
-      ctx.beginPath();
-      ctx.ellipse(
-        (index * 137.3) % 512,
-        (index * 47.7) % 256,
-        2 + (index % 9),
-        2 + (index % 7),
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fillStyle = 'rgba(50,24,16,0.15)';
-      ctx.fill();
-    }
-  }
-  if (planet.id === 'jupiter') {
-    ctx.beginPath();
-    ctx.ellipse(220, 158, 32, 13, -0.05, 0, Math.PI * 2);
-    ctx.fillStyle = '#a85032';
-    ctx.fill();
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-};
+type Surface = MeshStandardMaterial | MeshBasicMaterial;
 
 export class SolarOrbitView {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(36, 1, 0.03, 220);
+  private readonly camera = new PerspectiveCamera(36, 1, 0.01, 220);
   private readonly bodies: Body[] = [];
-  private readonly sun: Mesh;
-  private readonly glow: Mesh;
-  private readonly rings: Mesh;
-  private readonly sunLabel: HTMLElement;
+  private readonly sun = new Mesh(
+    new SphereGeometry(SUN_RADIUS, 64, 40),
+    new MeshBasicMaterial({ color: 0xffcc57 }),
+  );
+  private readonly key = new DirectionalLight(0xfff9f0, 3.2);
+  private readonly sunlight = new PointLight(0xfff6e7, 3, 0, 0);
+  private readonly labels: OrbitLabels;
   private readonly target = new Vector3();
   private readonly projected = new Vector3();
   private readonly resources: (BufferGeometry | Material | Texture)[] = [];
   private readonly observer: ResizeObserver;
   private readonly listeners = new AbortController();
+  private readonly loader = new TextureLoader();
+  private readonly smallMaps = new Map<Surface, Texture>();
+  private detailed: { target: ViewTarget; material: Surface; map: Texture } | undefined;
   private disposed = false;
   private sizeDirty = true;
+  private textureDirty = false;
   private width = 1;
   private height = 1;
 
+  private readonly smallSphere = new SphereGeometry(1, 24, 16);
+  private readonly largeSphere = new SphereGeometry(1, 96, 64);
+  private ringMaterial!: MeshBasicMaterial;
   constructor(
     private readonly host: HTMLElement,
     onContextLost: () => void,
@@ -109,11 +84,11 @@ export class SolarOrbitView {
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setClearColor(0x091425);
-    this.renderer.toneMapping = ACESFilmicToneMapping;
+
     this.renderer.domElement.setAttribute('role', 'img');
     this.renderer.domElement.setAttribute(
       'aria-label',
-      'Three-dimensional Sun with eight planets orbiting around it',
+      'Three-dimensional Sun with eight planets and five dwarf planets',
     );
     host.append(this.renderer.domElement);
     this.renderer.domElement.addEventListener(
@@ -125,44 +100,22 @@ export class SolarOrbitView {
       { signal: this.listeners.signal },
     );
 
-    const sunGeometry = new SphereGeometry(SUN_RADIUS, 40, 24);
-    const sunMaterial = new MeshBasicMaterial({ color: 0xffcc57 });
-    const glowMaterial = new MeshBasicMaterial({
-      color: 0xffad38,
-      side: BackSide,
-      transparent: true,
-      opacity: 0.14,
-      depthWrite: false,
-    });
-    this.resources.push(sunGeometry, sunMaterial, glowMaterial);
-    this.sun = new Mesh(sunGeometry, sunMaterial);
-    this.glow = new Mesh(sunGeometry, glowMaterial);
-    this.glow.scale.setScalar(1.2);
-    this.scene.add(this.sun, this.glow, new AmbientLight(0xc6daf4, 0.65));
-    // Constant falloff is illustrative: distant planets stay readable on a small screen.
-    this.scene.add(new PointLight(0xfff5df, 3, 0, 0));
-    this.sunLabel = this.label('Sun');
-
-    const ringGeometry = new RingGeometry(0.72, 1.06, 64);
-    const ringMaterial = new MeshStandardMaterial({
-      color: 0xbba373,
-      side: DoubleSide,
-      transparent: true,
-      opacity: 0.8,
-      roughness: 1,
-    });
-    this.resources.push(ringGeometry, ringMaterial);
-    this.rings = new Mesh(ringGeometry, ringMaterial);
-    this.rings.rotation.x = -Math.PI / 2 + 0.46;
-    this.scene.add(this.rings);
-
-    for (const planet of PLANETS) {
-      const geometry = new SphereGeometry(planet.radius, 32, 20);
-      const texture = surfaceMap(planet);
-      const material = new MeshStandardMaterial({ map: texture, roughness: 1 });
-      this.resources.push(geometry, texture, material);
-      const mesh = new Mesh(geometry, material);
-      mesh.rotation.z = planet.id === 'uranus' ? 1.7 : 0.15;
+    const glow = halo(SUN_RADIUS, true);
+    this.sun.add(glow);
+    this.resources.push(this.sun.geometry, this.sun.material, glow.geometry, glow.material);
+    this.scene.add(this.sun, this.key, this.sunlight, new AmbientLight(0xe4eeff, 1.03));
+    this.labels = new OrbitLabels(host);
+    // Reuse two unit spheres across all worlds. Only the close-up needs the denser mesh.
+    this.resources.push(this.smallSphere, this.largeSphere);
+    for (const planet of WORLDS) {
+      const { axis, mesh, rings } = createPlanetModel(
+        planet.id,
+        planet.color,
+        this.smallSphere,
+        this.resources,
+      );
+      axis.scale.setScalar(planet.radius);
+      if (rings) this.ringMaterial = rings;
       const points = new Float32Array(128 * 3);
       for (let index = 0; index < 128; index += 1) {
         const point = planetPosition(planet, (index / 128) * Math.PI * 2);
@@ -173,14 +126,14 @@ export class SolarOrbitView {
         new Float32BufferAttribute(points, 3),
       );
       const orbitMaterial = new LineBasicMaterial({
-        color: 0x83b4d9,
+        color: isDwarf(planet.id) ? 0xd2a5ff : 0x83b4d9,
         transparent: true,
         opacity: 0.25,
       });
       this.resources.push(orbitGeometry, orbitMaterial);
       const orbit = new LineLoop(orbitGeometry, orbitMaterial);
-      this.scene.add(mesh, orbit);
-      this.bodies.push({ planet, mesh, orbit, label: this.label(planet.name) });
+      this.scene.add(axis, orbit);
+      this.bodies.push({ planet, axis, mesh, orbit });
     }
     const stars = new Float32Array(240 * 3);
     for (let index = 0; index < 240; index += 1) {
@@ -209,26 +162,63 @@ export class SolarOrbitView {
   }
 
   get needsRender(): boolean {
-    return this.sizeDirty;
+    return this.sizeDirty || this.textureDirty;
   }
 
   async loadTextures(): Promise<void> {
-    const texture = await new Promise<Texture | undefined>((resolve) => {
-      const pending = new TextureLoader().load(
-        `${import.meta.env.BASE_URL}assets/games/earth-moon-explorer/earth-color.jpg`,
-        (loaded) => resolve(loaded),
-        undefined,
-        () => resolve(undefined),
-      );
-      pending.colorSpace = SRGBColorSpace;
-      pending.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
-      this.resources.push(pending);
-    });
-    const earth = this.bodies.find((body) => body.planet.id === 'earth');
-    if (!this.disposed && earth && texture) {
-      earth.mesh.material.map = texture;
-      earth.mesh.material.needsUpdate = true;
+    const load = async (url: string, material: Surface) => {
+      try {
+        const map = await this.loader.loadAsync(planetAssets + url);
+        if (this.disposed) {
+          map.dispose();
+          return;
+        }
+        map.colorSpace = SRGBColorSpace;
+        this.resources.push(map);
+        material.map = map;
+        material.color.setHex(0xffffff);
+        material.needsUpdate = true;
+        this.smallMaps.set(material, map);
+      } catch {
+        // Leave the base color available if a local texture cannot be decoded.
+      }
+    };
+    await Promise.all([
+      load('small/sun.webp', this.sun.material),
+      ...this.bodies.map((body) => load('small/' + body.planet.id + '.webp', body.mesh.material)),
+      load('rings.png', this.ringMaterial),
+    ]);
+  }
+
+  // Retain only one detailed texture. Never apply a late load to a different selection.
+  private selectTexture(target: ViewTarget): void {
+    if (target === (this.detailed?.target ?? 'system')) return;
+    if (this.detailed) {
+      const { material, map } = this.detailed;
+      material.map = this.smallMaps.get(material) ?? null;
+      material.needsUpdate = true;
+      map.dispose();
+      this.detailed = undefined;
     }
+    if (target === 'system') return;
+    const material =
+      target === 'sun'
+        ? this.sun.material
+        : this.bodies.find((b) => b.planet.id === target)!.mesh.material;
+    const url = surfaceUrl(target);
+    const map = this.loader.load(url, (loaded) => {
+      if (this.disposed || this.detailed?.map !== loaded) {
+        loaded.dispose();
+        return;
+      }
+      material.map = loaded;
+      material.color.setHex(0xffffff);
+      material.needsUpdate = true;
+      this.textureDirty = true;
+    });
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    this.detailed = { target, map, material };
   }
 
   render(state: ExplorerState): void {
@@ -241,33 +231,44 @@ export class SolarOrbitView {
       this.camera.updateProjectionMatrix();
       this.sizeDirty = false;
     }
+    this.selectTexture(state.target);
+    this.textureDirty = false;
     this.target.set(0, 0, 0);
-    this.sun.visible = this.glow.visible = state.target === 'system' || state.target === 'sun';
+    const overview = state.target === 'system';
+    this.sun.visible = overview || state.target === 'sun';
+    this.sun.rotation.y = state.spin * 0.1;
+    this.sunlight.visible = overview;
+    this.key.visible = !overview;
     for (const [index, body] of this.bodies.entries()) {
-      const position = planetPosition(body.planet, state.phases[index] ?? body.planet.phase);
-      body.mesh.position.set(position.x, position.y, position.z);
-      body.mesh.rotation.y = state.spin;
-      body.mesh.visible = state.target === 'system' || state.target === body.planet.id;
-      body.orbit.visible = state.target === 'system' && state.showOrbit;
-      if (body.planet.id === 'saturn') {
-        this.rings.position.copy(body.mesh.position);
-        this.rings.visible = body.mesh.visible;
-      }
-      if (body.planet.id === state.target) this.target.copy(body.mesh.position);
+      const { planet, axis, mesh, orbit } = body;
+      axis.visible = overview || planet.id === state.target;
+      orbit.visible = overview && state.showOrbit;
+      if (!axis.visible) continue;
+      const { x, y, z } = planetPosition(planet, state.phases[index] ?? planet.phase);
+      axis.position.set(x, y, z);
+      mesh.geometry = overview ? this.smallSphere : this.largeSphere;
+      mesh.rotation.y = modelRotation(planet.id, state.spin - state.focusSpin);
+      if (!overview) this.target.copy(axis.position);
     }
     // Keep close-up cameras outside the surface at maximum zoom.
-    const distance = viewDistance(state) * Math.max(1, 0.9 / this.camera.aspect);
-    const cosPitch = Math.cos(state.pitch);
+    const distance = viewDistance(state, this.camera.aspect);
+    const pitch = viewPitch(state, this.camera.aspect);
+    const cosPitch = Math.cos(pitch);
     this.camera.position.set(
       this.target.x + distance * Math.sin(state.yaw) * cosPitch,
-      this.target.y + distance * Math.sin(state.pitch),
+      this.target.y + distance * Math.sin(pitch),
       this.target.z + distance * Math.cos(state.yaw) * cosPitch,
     );
     this.camera.lookAt(this.target);
+    // A camera-relative light keeps details readable when turning a close-up.
+    if (!overview) this.key.position.set(-0.6, 0.48, 1).applyQuaternion(this.camera.quaternion);
     this.renderer.render(this.scene, this.camera);
-    this.positionLabel(this.sunLabel, this.sun, SUN_RADIUS + 0.15);
-    for (const body of this.bodies)
-      this.positionLabel(body.label, body.mesh, body.planet.radius + 0.15);
+    if (state.target === 'system') {
+      this.projectLabel(0, this.sun, SUN_RADIUS * 1.2);
+      for (const [index, body] of this.bodies.entries())
+        this.projectLabel(index + 1, body.axis, outerRadius(body.planet));
+    }
+    this.labels.render(this.width, this.height, state.target === 'system');
   }
 
   dispose(): void {
@@ -277,28 +278,21 @@ export class SolarOrbitView {
     this.observer.disconnect();
     for (const resource of this.resources) resource.dispose();
     this.resources.length = 0;
+    this.detailed?.map.dispose();
+    this.smallMaps.clear();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.host.replaceChildren();
   }
 
-  private label(name: string): HTMLElement {
-    const label = document.createElement('span');
-    label.className = 'solar-orbit-world-label';
-    label.textContent = name;
-    this.host.append(label);
-    return label;
-  }
-  private positionLabel(label: HTMLElement, mesh: Mesh, offset: number): void {
-    this.projected.copy(mesh.position);
-    this.projected.y -= offset;
-    this.projected.project(this.camera);
-    label.hidden =
-      !mesh.visible ||
-      Math.abs(this.projected.x) > 1 ||
-      Math.abs(this.projected.y) > 1 ||
-      Math.abs(this.projected.z) > 1;
-    label.style.left = `${((this.projected.x + 1) / 2) * this.width}px`;
-    label.style.top = `${((1 - this.projected.y) / 2) * this.height}px`;
+  private projectLabel(index: number, mesh: Object3D, radius: number): void {
+    this.projected.copy(mesh.position).applyMatrix4(this.camera.matrixWorldInverse);
+    const scale = this.height / (-2 * this.projected.z * Math.tan(Math.PI / 10));
+    this.labels.project(
+      index,
+      this.width / 2 + this.projected.x * scale,
+      this.height / 2 - this.projected.y * scale,
+      radius * scale,
+    );
   }
 }

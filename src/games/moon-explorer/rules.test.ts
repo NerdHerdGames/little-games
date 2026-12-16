@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { modelExtent, modelPitch, modelRotation } from '../../core/planetShapes';
 import { PLANETS } from '../../data/planets';
 import { SOLAR_SYSTEM_OBJECTS } from '../../data/solarSystem';
 import {
@@ -16,6 +17,18 @@ import {
 import { CATALOGUE_DATE, getSystem, MOON_SYSTEMS, moonPage, MOONS_PER_PAGE } from './systems';
 
 describe('Moon Explorer catalogue', () => {
+  it('frames the shared models including rings and starts each close-up at its landmark', () => {
+    for (const system of MOON_SYSTEMS) {
+      const moving = advanceExplorer(createExplorer(), 5, false);
+      const close = changeView(moving, 'planet', system);
+      expect(close.orbitTime).toBe(moving.orbitTime);
+      expect(close.pitch).toBe(modelPitch(system.id));
+      expect(modelRotation(system.id, close.spin)).toBe(modelRotation(system.id, 0));
+      expect(viewDistance(system, close) * Math.sin(Math.PI / 10)).toBeGreaterThan(
+        modelExtent(system.id),
+      );
+    }
+  });
   it('offers exactly the six planets and four recognized dwarf planets with moons using shared art', () => {
     expect(MOON_SYSTEMS.map(({ id }) => id)).toEqual([
       'earth',

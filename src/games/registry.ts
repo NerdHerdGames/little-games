@@ -184,7 +184,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'solar-orbit-explorer',
     categories: ['space'],
     title: 'Sun & Planet Explorer',
-    description: 'Turn a 3D solar system and watch eight planets orbit the Sun.',
+    description: 'Explore the Sun, eight planets and five dwarf planets in 3D.',
     sceneKey: 'SolarOrbitExplorer',
     touchControls: 'none',
     accentColor: 0xffb84d,

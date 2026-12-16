@@ -11,22 +11,25 @@ import {
   createExplorer,
   moveView,
   stepPlanets,
-  PLANETS,
-  VIEW_TARGETS,
+  MAIN_TARGETS,
+  isDwarf,
   isViewTarget,
   worldFacts,
   type ExplorerState,
 } from './rules';
 import { SolarSystemPictureView } from './SolarSystemPictureView';
 import { spaceHeader, syncSpaceHeader } from '../../ui/SpaceHeader';
+import { explorerLayout, panelContent, worldName, type Panel } from './layout';
 import './style.css';
-
-const button = (action: string, label: string, className = ''): string =>
-  `<button type="button" data-action="${action}" class="${className}">${label}</button>`;
 
 export class SolarOrbitExplorerScene extends Phaser.Scene {
   private state: ExplorerState = createExplorer();
   private menu!: ActionMenu;
+  private dialog!: ActionMenu;
+  private panel: Panel | undefined;
+  private page = 0;
+  private paged = false;
+  private cameraOpen = false;
   private gestures: OrbitGestureAdapter | undefined;
   private view: SolarOrbitView | SolarSystemPictureView | undefined;
   private host!: HTMLElement;
@@ -55,26 +58,30 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
       'space-lab solar-orbit-explorer',
       'Sun and Planet Explorer',
     );
-    this.menu.setContent(`
-      ${spaceHeader('Sun &amp; Planet Explorer')}
-      <div class="solar-orbit-layout">
-        <div class="solar-orbit-stage">
-          <div data-view class="solar-orbit-view"></div>
-          <div class="solar-orbit-view-heading"><span class="solar-orbit-eyebrow">A CLOSER LOOK AT SPACE</span><strong data-view-title>Our solar system</strong></div>
-          <p data-load-status class="solar-orbit-load-status" role="status">Getting the solar system ready…</p>
-          <div class="solar-orbit-stage-footer"><p data-view-help>Drag to turn · Pinch to zoom</p><div class="solar-orbit-tools">${button('zoom:out', '− Zoom out')}${button('zoom:in', '+ Zoom in')}${button('reset', 'Reset view')}</div></div>
-        </div>
-        <aside class="solar-orbit-panel" aria-label="Explore the worlds">
-          <span class="solar-orbit-eyebrow">YOUR LITTLE CORNER OF SPACE</span><h2>Take a look around.</h2>
-          <div class="solar-orbit-targets" aria-label="Choose a view">${button('view:system', 'All together')}${button('view:sun', 'Sun')}${PLANETS.map((planet) => button(`view:${planet.id}`, planet.name)).join('')}</div>
-          <div class="solar-orbit-fact-card" aria-live="polite"><h3 data-fact-title></h3><p data-fact-detail></p><p class="solar-orbit-did-you-know"><span class="solar-orbit-eyebrow">DID YOU KNOW?</span><span data-fact></span></p>${button('read', 'Read to me', 'solar-orbit-read')}</div>
-          <div class="solar-orbit-motion-controls">${button('play', 'Pause motion')}${button('step', 'Move planets one step →')}${button('orbit', 'Hide orbit paths')}</div>
-          <span class="solar-orbit-eyebrow">TURN YOUR VIEW</span>
-          <div class="solar-orbit-turn-controls">${button('turn:left', '↶ Turn left')}${button('turn:right', '↷ Turn right')}${button('turn:up', '↑ Look up')}${button('turn:down', '↓ Look down')}</div>
-          <p class="solar-orbit-scale-note">Sizes, distances, and speeds are simplified to fit all eight planets. This is a model, not today’s sky.</p>
-          <p class="solar-orbit-credits">Earth imagery: NASA Earth Observatory.<br/>Other worlds use locally generated illustrations.</p>
-        </aside>
-      </div>`);
+    this.panel = undefined;
+    this.cameraOpen = false;
+    this.menu.setContent(
+      spaceHeader(
+        'Sun &amp; Planet Explorer',
+        '<button type="button" data-action="info">Info</button>',
+      ) + explorerLayout,
+    );
+    const header = this.menu.root.querySelector('header')!;
+    const library = header.querySelector('button[data-action="library"]')!;
+    library.textContent = '‹ Games';
+    header.prepend(library);
+    this.dialog = new ActionMenu(
+      actions,
+      'space-lab solar-orbit-dialog',
+      'Sun and Planet Explorer',
+    );
+    this.dialog.root.hidden = true;
+    this.dialog.root.setAttribute('role', 'dialog');
+    this.dialog.root.setAttribute('aria-modal', 'true');
+    this.dialog.root.setAttribute('aria-labelledby', 'solar-panel-title');
+    const resize = new ResizeObserver(() => this.resizeControls());
+    resize.observe(this.menu.root);
+    this.resizeControls();
     const host = this.menu.root.querySelector<HTMLElement>('[data-view]');
     if (!host) throw new Error('Solar system view container is missing.');
     this.host = host;
@@ -86,6 +93,8 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
       this.gestures = undefined;
       this.view?.dispose();
       this.view = undefined;
+      resize.disconnect();
+      this.dialog.destroy();
       this.menu.destroy();
       stopSpeaking();
     });
@@ -94,10 +103,13 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (this.leaving || document.hidden) return;
-    const activation = this.menu.readActivation();
-    if (activation) this.activate(activation);
-    if (actions.wasPressed('cancel')) this.leave();
-    if (actions.wasPressed('pause')) this.activate('play');
+    const activation = (this.panel ? this.dialog : this.menu).readActivation();
+    if (actions.wasPressed('cancel')) {
+      if (this.panel) this.closePanel();
+      else if (this.cameraOpen) this.showCamera(false);
+      else this.leave();
+    } else if (activation) this.activate(activation);
+    if (!this.panel && actions.wasPressed('pause')) this.activate('play');
     const gesture = actions.consumeViewGesture();
     if (gesture) {
       this.state = moveView(this.state, gesture);
@@ -138,6 +150,21 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
   }
 
   private activate(action: string): void {
+    if (action === 'worlds' || action === 'dwarfs' || action === 'facts' || action === 'info') {
+      this.gestures?.destroy();
+      this.gestures = undefined;
+      this.menu.root.inert = true;
+      this.panel = action;
+      this.page = Math.max(0, Math.floor(MAIN_TARGETS.indexOf(this.state.target) / 6));
+      this.dialog.root.hidden = false;
+      return this.renderPanel();
+    }
+    if (action === 'close') return this.closePanel();
+    if (action === 'previous' || action === 'next') {
+      this.page = 1 - this.page;
+      return this.renderPanel(action);
+    }
+    if (action === 'camera' || action === 'back') return this.showCamera(action === 'camera');
     if (action === 'library') return this.leave();
     if (action === 'mute') {
       preferences.toggleMute();
@@ -159,6 +186,7 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
       const target = action.slice(5);
       if (!isViewTarget(target)) return;
       this.state = changeView(this.state, target);
+      if (this.panel) this.closePanel();
       speak(worldFacts(target).title, preferences.current.muted);
     } else if (action.startsWith('turn:') || action.startsWith('zoom:')) {
       this.state = moveView(this.state, {
@@ -171,34 +199,60 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
     this.refreshUi();
   }
 
+  private resizeControls(): void {
+    const paged = this.menu.root.clientWidth < 680;
+    if (this.paged !== paged) {
+      this.paged = paged;
+      if (this.panel === 'worlds') this.renderPanel();
+    }
+  }
+
+  private showCamera(open: boolean): void {
+    this.cameraOpen = open;
+    const root = this.menu.root;
+    root.querySelector<HTMLElement>('.solar-orbit-main')!.hidden = open;
+    root.querySelector<HTMLElement>('.solar-orbit-camera')!.hidden = !open;
+    this.menu.refreshButtons();
+    root.querySelector<HTMLButtonElement>(`[data-action="${open ? 'back' : 'camera'}"]`)?.focus();
+  }
+
+  private renderPanel(focus?: string): void {
+    if (!this.panel) return;
+    const root = this.dialog.root;
+    this.dialog.setContent(
+      panelContent(this.panel, this.state.target, this.page, this.paged, preferences.current.muted),
+    );
+    root.querySelector('h2')!.id = 'solar-panel-title';
+    const selected = focus
+      ? root.querySelector<HTMLButtonElement>(`[data-action="${focus}"]`)
+      : root.querySelector<HTMLButtonElement>('[aria-pressed="true"],[data-action="read"]:enabled');
+    (selected ?? root.querySelector<HTMLButtonElement>('[data-action="close"]'))?.focus();
+  }
+
+  private closePanel(): void {
+    const panel = this.panel;
+    this.panel = undefined;
+    stopSpeaking();
+    this.dialog.root.hidden = true;
+    this.dialog.setContent('');
+    this.menu.root.inert = false;
+    this.gestures = new OrbitGestureAdapter(this.host, actions);
+    this.menu.root.querySelector<HTMLButtonElement>(`[data-action="${panel}"]`)?.focus();
+  }
+
   private refreshUi(): void {
-    const fact = worldFacts(this.state.target);
-    this.setText('[data-fact-title]', fact.title);
-    this.setText('[data-fact-detail]', fact.detail);
-    this.setText('[data-fact]', fact.fact);
     this.setText(
       '[data-view-title]',
-      this.state.target === 'system'
-        ? 'Our solar system'
-        : this.state.target === 'sun'
-          ? 'Our bright star'
-          : (PLANETS.find((planet) => planet.id === this.state.target)?.name ?? 'Our solar system'),
+      worldName(this.state.target) + (isDwarf(this.state.target) ? ' · Dwarf planet' : ''),
     );
     syncSpaceHeader(this.menu.root, preferences.current);
     this.setText(
       '[data-action="play"]',
-      preferences.current.reducedMotion
-        ? 'Motion paused in still view'
-        : this.state.playing
-          ? 'Pause motion'
-          : 'Resume motion',
+      preferences.current.reducedMotion ? 'Paused' : this.state.playing ? 'Pause' : 'Resume',
     );
     const playButton = this.menu.root.querySelector<HTMLButtonElement>('[data-action="play"]');
     if (playButton) playButton.disabled = preferences.current.reducedMotion;
-    this.setText(
-      '[data-action="orbit"]',
-      this.state.showOrbit ? 'Hide orbit paths' : 'Show orbit paths',
-    );
+    this.setText('[data-action="orbit"]', this.state.showOrbit ? 'Hide orbits' : 'Show orbits');
     this.menu.root
       .querySelector('[data-action="play"]')
       ?.setAttribute(
@@ -208,17 +262,9 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
     this.menu.root
       .querySelector('[data-action="orbit"]')
       ?.setAttribute('aria-pressed', String(this.state.showOrbit));
-    for (const target of VIEW_TARGETS) {
-      this.menu.root
-        .querySelector(`[data-action="view:${target}"]`)
-        ?.setAttribute('aria-pressed', String(target === this.state.target));
-    }
-    this.setText(
-      '[data-view-help]',
-      preferences.current.reducedMotion
-        ? 'Still view · Drag to turn or move planets one step'
-        : 'Drag to turn · Pinch to zoom',
-    );
+    this.menu.root
+      .querySelector('[data-action="dwarfs"]')
+      ?.setAttribute('aria-pressed', String(isDwarf(this.state.target)));
     this.menu.refreshButtons();
   }
 
@@ -228,7 +274,7 @@ export class SolarOrbitExplorerScene extends Phaser.Scene {
     this.ready = true;
     this.view?.dispose();
     this.view = undefined;
-    this.setText('[data-load-status]', 'Picture view — 3D could not start on this device.');
+    this.setText('[data-load-status]', 'Picture view');
     const status = this.menu.root.querySelector<HTMLElement>('[data-load-status]');
     if (status) status.hidden = false;
     this.view = new SolarSystemPictureView(this.host);

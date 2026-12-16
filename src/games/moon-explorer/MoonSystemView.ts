@@ -1,24 +1,20 @@
+import { createPlanetModel, planetAssets, surfaceUrl } from '../../core/PlanetModel';
+import { modelRotation } from '../../core/planetShapes';
 import {
-  ACESFilmicToneMapping,
   AmbientLight,
-  BackSide,
   BufferGeometry,
   Color,
   DirectionalLight,
-  DoubleSide,
   Float32BufferAttribute,
-  Group,
   InstancedMesh,
   LineBasicMaterial,
   LineSegments,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
   Points,
   PointsMaterial,
-  RingGeometry,
   Scene,
   SphereGeometry,
   SRGBColorSpace,
@@ -43,8 +39,8 @@ export class MoonSystemView {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(36, 1, 0.005, 250);
-  private readonly primary: Mesh<SphereGeometry, MeshStandardMaterial>;
-  private readonly planetGroup = new Group();
+  private readonly planet: ReturnType<typeof createPlanetModel>;
+  private readonly key = new DirectionalLight(0xfff9f0, 3.2);
   private readonly moons: InstancedMesh<SphereGeometry, MeshStandardMaterial>;
   private readonly detail: Mesh<SphereGeometry, MeshStandardMaterial>;
   private readonly orbits: LineSegments;
@@ -71,8 +67,7 @@ export class MoonSystemView {
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setClearColor(0x091425);
-    this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.3;
+
     this.renderer.domElement.setAttribute('role', 'img');
     this.renderer.domElement.setAttribute(
       'aria-label',
@@ -89,29 +84,26 @@ export class MoonSystemView {
       { signal: this.listeners.signal },
     );
 
-    const planetGeometry = new SphereGeometry(1, 48, 32);
+    const planetGeometry = new SphereGeometry(1, 96, 64);
     const moonGeometry = new SphereGeometry(1, 12, 8);
     const detailGeometry = new SphereGeometry(1, 48, 32);
-    const planetTexture = illustratedSurface(system);
+
     const moonTexture = illustratedSurface();
-    const planetMaterial = new MeshStandardMaterial({ map: planetTexture, roughness: 0.9 });
+
     const moonMaterial = new MeshStandardMaterial({ map: moonTexture, roughness: 1 });
     const detailMaterial = new MeshStandardMaterial({ map: moonTexture, roughness: 1 });
     this.resources.push(
       planetGeometry,
       moonGeometry,
       detailGeometry,
-      planetTexture,
+
       moonTexture,
-      planetMaterial,
+
       moonMaterial,
       detailMaterial,
     );
-    this.primary = new Mesh(planetGeometry, planetMaterial);
-    if (system.id === 'haumea') this.primary.scale.set(1.4, 0.75, 0.75);
-    this.planetGroup.rotation.z = system.id === 'uranus' ? 1.7 : -0.4;
-    this.planetGroup.add(this.primary);
-    this.scene.add(this.planetGroup);
+    this.planet = createPlanetModel(system.id, system.color, planetGeometry, this.resources);
+    this.scene.add(this.planet.axis);
     this.moons = new InstancedMesh(moonGeometry, moonMaterial, system.moons.length);
     // The complete schematic system can be seen from every direction.
     this.moons.frustumCulled = false;
@@ -146,45 +138,7 @@ export class MoonSystemView {
     this.resources.push(orbitGeometry, orbitMaterial);
     this.orbits = new LineSegments(orbitGeometry, orbitMaterial);
     this.scene.add(this.orbits);
-    this.scene.add(new AmbientLight(0xb8d2f2, 0.6));
-    const sunlight = new DirectionalLight(0xfff6df, 3);
-    sunlight.position.set(-3, 2, 5);
-    this.scene.add(sunlight);
-
-    if (system.id === 'earth') {
-      const material = new MeshBasicMaterial({
-        color: 0x63b8f3,
-        side: BackSide,
-        transparent: true,
-        opacity: 0.2,
-      });
-      const atmosphere = new Mesh(planetGeometry, material);
-      atmosphere.scale.setScalar(1.025);
-      this.resources.push(material);
-      this.planetGroup.add(atmosphere);
-    }
-    if (system.id === 'saturn' || system.id === 'uranus' || system.id === 'haumea') {
-      const bands =
-        system.id === 'saturn'
-          ? [
-              [1.35, 1.65],
-              [1.72, 2.05],
-            ]
-          : [[1.6, 1.65]];
-      for (const [inner, outer] of bands) {
-        const geometry = new RingGeometry(inner, outer, 80);
-        const material = new MeshBasicMaterial({
-          color: system.id === 'saturn' ? 0xdcc99a : 0xb9c9d3,
-          side: DoubleSide,
-          transparent: true,
-          opacity: 0.7,
-        });
-        const ring = new Mesh(geometry, material);
-        ring.rotation.x = -Math.PI / 2;
-        this.resources.push(geometry, material);
-        this.planetGroup.add(ring);
-      }
-    }
+    this.scene.add(new AmbientLight(0xe4eeff, 1.03), this.key);
     const stars = new Float32Array(260 * 3);
     for (let index = 0; index < 260; index += 1) {
       const latitude = Math.acos(1 - (2 * (index + 0.5)) / 260),
@@ -219,21 +173,29 @@ export class MoonSystemView {
   }
 
   async loadTextures(): Promise<void> {
-    if (this.system.id !== 'earth') return;
-    const path = `${import.meta.env.BASE_URL}assets/games/earth-moon-explorer/`;
-    const [earth, moon] = await Promise.all([
-      this.loadTexture(`${path}earth-color.jpg`),
-      this.loadTexture(`${path}moon-color.jpg`),
+    const { mesh, rings } = this.planet;
+    const [surface, ring, moon] = await Promise.all([
+      this.loadTexture(surfaceUrl(this.system.id)),
+      rings ? this.loadTexture(planetAssets + 'rings.png') : undefined,
+      this.system.id === 'earth'
+        ? this.loadTexture(
+            `${import.meta.env.BASE_URL}assets/games/earth-moon-explorer/moon-color.jpg`,
+          )
+        : undefined,
     ]);
     if (this.disposed) return;
-    this.primary.material.map = earth;
-    this.moons.material.map = this.detail.material.map = moon;
-    this.primary.material.needsUpdate =
-      this.moons.material.needsUpdate =
-      this.detail.material.needsUpdate =
-        true;
+    mesh.material.map = surface;
+    mesh.material.color.setHex(0xffffff);
+    mesh.material.needsUpdate = true;
+    if (ring && rings) {
+      rings.map = ring;
+      rings.needsUpdate = true;
+    }
+    if (moon) {
+      this.moons.material.map = this.detail.material.map = moon;
+      this.moons.material.needsUpdate = this.detail.material.needsUpdate = true;
+    }
   }
-
   render(state: ExplorerState): void {
     if (this.disposed) return;
     if (this.sizeDirty) {
@@ -246,11 +208,11 @@ export class MoonSystemView {
     }
     const systemView = state.target === 'system';
     const moon = selectedMoon(this.system, state);
-    this.planetGroup.visible = !moon;
+    this.planet.axis.visible = !moon;
     this.moons.visible = systemView;
     this.detail.visible = Boolean(moon);
     this.orbits.visible = state.showOrbit && systemView;
-    this.primary.rotation.y = state.spin;
+    this.planet.mesh.rotation.y = modelRotation(this.system.id, state.spin);
     if (systemView) {
       for (let index = 0; index < this.system.moons.length; index += 1) {
         this.setMoonPosition(this.transform.position, index, state.orbitTime);
@@ -272,13 +234,16 @@ export class MoonSystemView {
       }
       this.target.copy(this.detail.position);
     } else this.target.set(0, 0, 0);
-    const distance = viewDistance(this.system, state) * Math.max(1, 1 / this.camera.aspect);
+    // Keep the close-up above the gesture hint and toolbar on shorter tablets.
+    const framing = state.target === 'planet' ? this.height / Math.max(1, this.height - 150) : 1;
+    const distance = viewDistance(this.system, state) * Math.max(framing, 1 / this.camera.aspect);
     this.camera.position.set(
       this.target.x + distance * Math.sin(state.yaw) * Math.cos(state.pitch),
       this.target.y + distance * Math.sin(state.pitch),
       this.target.z + distance * Math.cos(state.yaw) * Math.cos(state.pitch),
     );
     this.camera.lookAt(this.target);
+    this.key.position.set(-0.6, 0.48, 1).applyQuaternion(this.camera.quaternion);
     this.renderer.render(this.scene, this.camera);
     for (const label of this.labels) {
       if (label.index < 0) this.projected.set(0, -1.2, 0);
@@ -288,7 +253,7 @@ export class MoonSystemView {
       }
       this.projected.project(this.camera);
       const visible =
-        label.index < 0 ? !moon : systemView || moon === this.system.moons[label.index];
+        label.index < 0 ? systemView : systemView || moon === this.system.moons[label.index];
       label.element.hidden =
         !visible ||
         Math.abs(this.projected.x) > 1 ||
