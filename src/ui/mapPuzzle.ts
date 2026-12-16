@@ -1,3 +1,4 @@
+import { pageCounter } from './PageCounter';
 import { button } from '../core/Activity';
 import type { MapShape, PuzzleMap } from '../core/mapPuzzle';
 const icon = (s: string) =>
@@ -80,7 +81,7 @@ export function pageDialog(title: string, content: string, index: number, count:
     <header><h2 role="status">${title}</h2>${button('close', close, undefined, 'Close')}</header>
     ${content}
     <footer>${count > 1 ? button('previous', back, undefined, 'Previous page') : ''}
-      <strong aria-live="polite">Page ${index + 1} / ${count}</strong>
+      ${pageCounter(index, count)}
       ${count > 1 ? button('next', back, undefined, 'Next page') : ''}
     </footer>
   </div>`;

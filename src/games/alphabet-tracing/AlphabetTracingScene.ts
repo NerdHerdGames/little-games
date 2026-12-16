@@ -1,3 +1,4 @@
+import { pageCounter } from '../../ui/PageCounter';
 import Phaser from 'phaser';
 import { LetterSpeech } from '../../accessibility/LetterSpeech';
 import { goToScene } from '../../core/SceneTransitions';
@@ -123,7 +124,7 @@ export class AlphabetTracingScene extends Phaser.Scene {
       ${
         letter
           ? `
-        <div class="at-trace-heading"><div class="at-trace-title">${button('letters', '← Back to letters', 'class="at-back"')}<h1>Let’s trace <span>${letter.letter}</span></h1></div><div class="at-stroke-status"><span data-stroke-label></span><div class="at-stroke-dots" data-strokes></div></div><span class="at-page-number">${this.index! + 1} <span>/ 26 letters</span></span></div>
+        <div class="at-trace-heading"><div class="at-trace-title">${button('letters', '← Back to letters', 'class="at-back"')}<h1>Let’s trace <span>${letter.letter}</span></h1></div><div class="at-stroke-status"><span data-stroke-label></span><div class="at-stroke-dots" data-strokes></div></div>${pageCounter(this.index!, 26, 'letters')}</div>
         <main class="at-workspace">
           <aside class="at-instructions"><span class="at-eyebrow">A LITTLE LETTER PRACTICE</span><h2>Follow the trail.</h2><p>Start at the numbered dot.<br>Trace in the arrow’s direction.</p>
           <div class="at-sound-card"><span class="at-sample-letter">${letter.letter}</span><div><span>Listen as you trace</span><strong>“${letter.sound}”</strong><small>${letter.letter === 'X' ? 'Like the x in' : 'As in'} ${letter.example}</small></div></div>

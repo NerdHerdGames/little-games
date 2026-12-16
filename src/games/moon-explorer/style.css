@@ -196,6 +196,10 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.moon-page-label .page-counter {
+  font-size: 14px;
+  padding-inline: 10px;
+}
 .moon-page-label,
 .earth-moon-fact-card .moon-surface-note {
   font-size: 12px;

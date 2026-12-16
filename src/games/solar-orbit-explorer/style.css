@@ -264,11 +264,11 @@
   min-height: 0;
   object-fit: contain;
 }
-.solar-orbit-picker:has(p) {
+.solar-orbit-picker:has(.page-counter) {
   grid-template-columns: 64px minmax(0, 1fr) 64px;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
-.solar-orbit-picker:has(p) .solar-orbit-choices {
+.solar-orbit-picker:has(.page-counter) .solar-orbit-choices {
   grid-column: 2;
   grid-row: 2;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -283,21 +283,17 @@
   grid-column: 3;
   background: #94dbff;
 }
-.solar-orbit-picker p {
+.solar-orbit-picker .page-counter {
   grid-row: 3;
   grid-column: 2;
   place-self: center;
-  font-weight: bold;
-  border-radius: 24px;
-  padding: 6px 12px;
-  background: #d9c4ff;
-  color: var(--space-ink);
+  padding-inline: 12px;
 }
 @container (width < 540px) and (aspect-ratio <= 1) {
-  .solar-orbit-picker:has(p) {
+  .solar-orbit-picker:has(.page-counter) {
     height: min(96cqh, 660px);
   }
-  .solar-orbit-picker:has(p) .solar-orbit-choices {
+  .solar-orbit-picker:has(.page-counter) .solar-orbit-choices {
     grid-column: 1/-1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(3, minmax(0, 1fr));

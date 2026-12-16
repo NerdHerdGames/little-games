@@ -230,16 +230,6 @@
 .town-turn[data-action='next-page'] svg {
   transform: rotate(180deg);
 }
-.town-count {
-  justify-self: center;
-  border-radius: 999px;
-  background: #6b37ae;
-  color: white;
-  padding: 0.23em 1.2em;
-  font-size: clamp(18px, 3.5cqh, 28px);
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 3px #401b72;
-}
 .town-cards {
   --rows: 3;
   flex: 1;
@@ -371,7 +361,7 @@
     --row-gap: 7px;
     padding-block: 3px 6px;
   }
-  .town-count {
+  .town-shelf .page-counter {
     font-size: 16px;
     padding-block: 2px;
   }

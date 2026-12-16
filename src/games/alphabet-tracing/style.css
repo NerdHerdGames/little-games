@@ -221,14 +221,9 @@
   padding-left: 0;
   background: transparent;
 }
-.at-page-number {
-  font-size: 22px;
-  font-weight: 700;
-}
-.at-page-number span {
-  font-size: 14px;
-  font-weight: 400;
-  color: #586e56;
+.at-trace-heading .page-counter {
+  font-size: 16px;
+  padding-inline: 12px;
 }
 .at-workspace {
   display: grid;
@@ -523,7 +518,7 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .at-page-number {
+  .at-trace-heading .page-counter {
     grid-column: 2;
     grid-row: 1;
   }

@@ -1,3 +1,4 @@
+import { pageCounter } from './PageCounter';
 import type { PreferencesValue } from '../core/Preferences';
 import type { GameLibrary, Shelf, ShelfPage } from '../core/GameLibrary';
 import { CATEGORIES, TOWN, type CategoryId, type GameDefinition } from '../games/registry';
@@ -134,6 +135,6 @@ export function gameShelf(
       <div class="town-cards">${cards.join('')}</div>
       ${count > 1 ? `<button class="town-turn" data-action="next-page" aria-label="Next page">${arrow}</button>` : ''}
     </div>
-    <div class="town-count" role="status">Page ${index + 1} / ${count}</div>
+    ${pageCounter(index, count)}
   </div>`;
 }

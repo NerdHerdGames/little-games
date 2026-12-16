@@ -66,13 +66,8 @@
 .paint-paged > [data-action='next-page'] {
   background: #99d3ff;
 }
-.paint-paged strong {
+.paint-paged .page-counter {
   grid-column: 2;
-  justify-self: center;
-  background: #e1d4fc;
-  color: #482b72;
-  border-radius: 24px;
-  padding: 5px 22px;
 }
 .paint-game .paint-card {
   display: grid;
@@ -256,7 +251,7 @@
   .paint-copy {
     padding: 4px 8px;
   }
-  .paint-paged strong {
+  .paint-paged .page-counter {
     font-size: 16px;
     padding-block: 2px;
   }
@@ -352,7 +347,7 @@
     grid-row: 1;
     height: 100%;
   }
-  .paint-paged strong {
+  .paint-paged .page-counter {
     grid-row: 2;
     padding-inline: 8px;
   }

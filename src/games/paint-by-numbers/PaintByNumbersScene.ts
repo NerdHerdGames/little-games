@@ -1,3 +1,4 @@
+import { pageCounter } from '../../ui/PageCounter';
 import Phaser from 'phaser';
 import { playPlacementTone } from '../../accessibility/FeedbackTone';
 import { goToScene } from '../../core/SceneTransitions';
@@ -173,7 +174,7 @@ export class PaintByNumbersScene extends Phaser.Scene {
           ),
         )
         .join('')}</div>
-      ${paged ? button('next-page', '›', 'aria-label="Next page"') + `<strong role="status">Page ${index + 1} / ${count}</strong>` : ''}
+      ${paged ? button('next-page', '›', 'aria-label="Next page"') + pageCounter(index, count) : ''}
       </main>`,
     );
     if (turn) this.focusAction(turn > 0 ? 'next-page' : 'prev-page');

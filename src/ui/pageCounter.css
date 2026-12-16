@@ -1,0 +1,13 @@
+.page-counter {
+  display: inline-block;
+  justify-self: center;
+  border-radius: 999px;
+  background: #6b37ae;
+  color: white;
+  padding: 0.23em 1.2em;
+  font-size: clamp(18px, 3.5cqh, 28px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 3px #401b72;
+}

@@ -1,3 +1,4 @@
+import { pageCounter } from '../../ui/PageCounter';
 import Phaser from 'phaser';
 import { speak, stopSpeaking } from '../../accessibility/Speech';
 import { goToScene } from '../../core/SceneTransitions';
@@ -125,7 +126,7 @@ export class MoonExplorerScene extends Phaser.Scene {
     this.frameSeconds = 0;
     this.dirty = true;
     this.menu.setContent(
-      `${this.header()}<div class="earth-moon-layout"><div class="earth-moon-stage"><div data-view class="earth-moon-view"></div><div class="earth-moon-view-heading"><span class="earth-moon-eyebrow" data-system-count></span><strong data-view-title></strong></div><p data-load-status class="earth-moon-load-status" role="status">Getting ${escapeHtml(system.name)} and its moons ready…</p><div class="earth-moon-stage-footer"><p data-view-help>Drag to turn · Pinch to zoom</p><div class="earth-moon-tools">${button('zoom:out', '− Zoom out')}${button('zoom:in', '+ Zoom in')}${button('reset', 'Reset view')}</div></div></div><aside class="earth-moon-panel" aria-label="Explore ${escapeHtml(system.name)} and its moons"><div class="earth-moon-targets moon-system-targets">${button('view:system', 'All together')}${button('view:planet', system.name)}</div><div class="earth-moon-fact-card" aria-live="polite"><h3 data-fact-title></h3><p data-fact-detail></p><p class="moon-surface-note" data-surface-note></p>${button('read', 'Read to me', 'earth-moon-read')}</div><section class="moon-catalogue" aria-label="All moons"><div class="moon-catalogue-heading"><h2>Meet the moons</h2><span data-catalogue-count></span></div><div data-moon-list class="moon-list"></div><div class="moon-page-controls">${button('moons:previous', '← Previous')}${button('moons:next', 'More moons →')}</div><p data-moon-page class="moon-page-label" role="status"></p></section><div class="earth-moon-motion-controls">${button('play', 'Pause motion')}${button('step', 'Move moons one step →')}${button('orbit', 'Hide orbit paths')}</div><span class="earth-moon-eyebrow">TURN YOUR VIEW</span><div class="earth-moon-turn-controls">${button('turn:left', '↶ Turn left')}${button('turn:right', '↷ Turn right')}${button('turn:up', '↑ Look up')}${button('turn:down', '↓ Look down')}</div><p class="earth-moon-scale-note">All ${system.moons.length} moons in this catalogue are loaded. Sizes are enlarged and orbits rearranged to help you see them. This is a space illustration, not a scale model.</p><p class="earth-moon-credits">Moon names: NASA / JPL. Catalogue: ${CATALOGUE_DATE}.<br/>Worlds by NASA VTAD and Earth Observatory. Mars courtesy NASA/JPL-Caltech. Moon imagery by NASA.</p></aside></div>`,
+      `${this.header()}<div class="earth-moon-layout"><div class="earth-moon-stage"><div data-view class="earth-moon-view"></div><div class="earth-moon-view-heading"><span class="earth-moon-eyebrow" data-system-count></span><strong data-view-title></strong></div><p data-load-status class="earth-moon-load-status" role="status">Getting ${escapeHtml(system.name)} and its moons ready…</p><div class="earth-moon-stage-footer"><p data-view-help>Drag to turn · Pinch to zoom</p><div class="earth-moon-tools">${button('zoom:out', '− Zoom out')}${button('zoom:in', '+ Zoom in')}${button('reset', 'Reset view')}</div></div></div><aside class="earth-moon-panel" aria-label="Explore ${escapeHtml(system.name)} and its moons"><div class="earth-moon-targets moon-system-targets">${button('view:system', 'All together')}${button('view:planet', system.name)}</div><div class="earth-moon-fact-card" aria-live="polite"><h3 data-fact-title></h3><p data-fact-detail></p><p class="moon-surface-note" data-surface-note></p>${button('read', 'Read to me', 'earth-moon-read')}</div><section class="moon-catalogue" aria-label="All moons"><div class="moon-catalogue-heading"><h2>Meet the moons</h2><span data-catalogue-count></span></div><div data-moon-list class="moon-list"></div><div class="moon-page-controls">${button('moons:previous', '← Previous')}${button('moons:next', 'More moons →')}</div><p class="moon-page-label"><span data-moon-page></span> &middot; Every moon is shown in the overview</p></section><div class="earth-moon-motion-controls">${button('play', 'Pause motion')}${button('step', 'Move moons one step →')}${button('orbit', 'Hide orbit paths')}</div><span class="earth-moon-eyebrow">TURN YOUR VIEW</span><div class="earth-moon-turn-controls">${button('turn:left', '↶ Turn left')}${button('turn:right', '↷ Turn right')}${button('turn:up', '↑ Look up')}${button('turn:down', '↓ Look down')}</div><p class="earth-moon-scale-note">All ${system.moons.length} moons in this catalogue are loaded. Sizes are enlarged and orbits rearranged to help you see them. This is a space illustration, not a scale model.</p><p class="earth-moon-credits">Moon names: NASA / JPL. Catalogue: ${CATALOGUE_DATE}.<br/>Worlds by NASA VTAD and Earth Observatory. Mars courtesy NASA/JPL-Caltech. Moon imagery by NASA.</p></aside></div>`,
     );
     this.host = this.menu.root.querySelector<HTMLElement>('[data-view]') ?? undefined;
     if (!this.host) throw new Error('Moon view container is missing.');
@@ -203,10 +204,12 @@ export class MoonExplorerScene extends Phaser.Scene {
         .map((moon) => button(`view:moon:${moon.id}`, moon.name, 'moon-choice'))
         .join('');
     this.setText('[data-catalogue-count]', `${this.system.moons.length} moons`);
-    this.setText(
-      '[data-moon-page]',
-      `Page ${this.page + 1} of ${Math.ceil(this.system.moons.length / MOONS_PER_PAGE)} · Every moon is shown in the overview`,
-    );
+    const counter = this.menu.root.querySelector('[data-moon-page]');
+    if (counter)
+      counter.innerHTML = pageCounter(
+        this.page,
+        Math.ceil(this.system.moons.length / MOONS_PER_PAGE),
+      );
     const paging = this.menu.root.querySelector<HTMLElement>('.moon-page-controls');
     if (paging) paging.hidden = this.system.moons.length <= MOONS_PER_PAGE;
     this.menu.refreshButtons();

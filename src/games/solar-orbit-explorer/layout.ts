@@ -1,3 +1,4 @@
+import { pageCounter } from '../../ui/PageCounter';
 import { PLANET_SPRITES } from '../../data/planetSprites';
 import { DWARF_PLANETS, WORLDS, MAIN_TARGETS, worldFacts, type ViewTarget } from './rules';
 
@@ -84,7 +85,7 @@ export function panelContent(
       ${
         paged
           ? `<button type="button" data-action="previous" aria-label="Previous page">‹</button>
-        <p aria-live="polite">Page ${page + 1} / 2</p>
+        ${pageCounter(page, 2)}
         <button type="button" data-action="next" aria-label="Next page">›</button>`
           : ''
       }
