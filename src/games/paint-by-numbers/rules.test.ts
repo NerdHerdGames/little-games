@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Painting, SAMPLE_SIZE } from './rules';
-import { CATEGORIES, COLORS, PICTURES, picturePage, thumbnail } from './art';
+import { CATEGORIES, COLORS, PICTURES, paintNumbers, picturePage, thumbnail } from './art';
 import { PLANETS } from '../../data/planets';
 
 const segment = (x1: number, y1: number, x2 = x1, y2 = y1) => ({
@@ -21,6 +21,19 @@ describe('picture gallery', () => {
 });
 
 describe('number-matched brush coverage', () => {
+  it('requires a matching touch for each tiny detail and keeps normal brush coverage', () => {
+    const painting = new Painting(new Int16Array([0, 0, 0, 1, 1, 1, 2, 2, 2]), 9, [1, 2, 2], 10, [
+      false,
+      true,
+      true,
+    ]);
+    expect(painting.progress).toBe(0);
+    expect(painting.stroke(segment(35, 5), 1, 6)).toEqual([]);
+    expect(painting.stroke(segment(5, 5), 1, 6)).toEqual([]);
+    expect(painting.stroke(segment(35, 5), 2, 6)).toEqual([1]);
+    expect(painting.progress).toBeCloseTo(1 / 3);
+    expect(painting.stroke(segment(75, 5), 2, 6)).toEqual([2]);
+  });
   it('leaves a mismatching section and the background untouched', () => {
     const painting = new Painting(new Int16Array([0, 1, -1, 0]), 4, [1, 2], 10);
     painting.stroke(segment(0, 5, 40, 5), 1, 8);
@@ -90,6 +103,34 @@ describe('original picture catalogue', () => {
       }
     }
   });
+  it('includes every Space detail in the palette within eight swatches', () => {
+    for (const page of PICTURES.filter((p) => p.category === 'space')) {
+      const numbers = paintNumbers(page);
+      expect(numbers.length).toBeLessThanOrEqual(8);
+      expect(numbers.length).toBeGreaterThan(1);
+      for (const region of page.regions) {
+        expect(numbers).toContain(region.color);
+        expect(region.path).not.toMatch(/NaN|Infinity/);
+        expect(region.x).toBeGreaterThan(0);
+        expect(region.x).toBeLessThan(page.width);
+        expect(region.y).toBeGreaterThan(0);
+        expect(region.y).toBeLessThan(page.height);
+      }
+    }
+    const uranus = PICTURES.find((page) => page.id === 'uranus')!;
+    expect(paintNumbers(uranus).map((n) => COLORS[n - 1]!.name)).toEqual([
+      'Yellow',
+      'Dark gray',
+      'Aqua',
+      'Frost',
+      'Pale aqua',
+    ]);
+  });
+  it('distinguishes the ice giants even without color', () => {
+    const paths = (id: string) =>
+      PICTURES.find((page) => page.id === id)!.regions.map((r) => r.path);
+    expect(paths('uranus')).not.toEqual(paths('neptune'));
+  });
   it('fits the wide Solar System bodies and labels without clipping or overlaps', () => {
     const p = PICTURES.find((entry) => entry.id === 'solar-system')!;
     const bodies = p.regions.slice(0, 9).map((region) => {
@@ -109,6 +150,17 @@ describe('original picture catalogue', () => {
     }
     const labels = [...p.details.join('').matchAll(/<text x="(\d+)" y="(\d+)">([^<]+)<\/text>/g)];
     expect(labels).toHaveLength(9);
+    expect(labels.map((label) => label[3])).toEqual([
+      'Sun',
+      'Mercury',
+      'Venus',
+      'Earth',
+      'Mars',
+      'Jupiter',
+      'Saturn',
+      'Uranus',
+      'Neptune',
+    ]);
     for (const [, x, y, name] of labels) {
       // Conservative text bounds include the label's outline and room for wide letters.
       const halfWidth = name!.length * 8;

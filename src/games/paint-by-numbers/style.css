@@ -8,74 +8,40 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px;
-  background: #f7f7f0;
-  color: #29483f;
+  gap: clamp(12px, 2vh, 24px);
+  padding: clamp(8px, 2vh, 24px) clamp(10px, 3vw, 48px) clamp(12px, 2vh, 24px);
   container-type: size;
 }
 .paint-game [hidden] {
   display: none;
 }
-.paint-game :is(h1, h2, p) {
-  margin: 0;
+.paint-game header {
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
 }
-.paint-game button {
-  min-width: 64px;
-  min-height: 64px;
-  border: 1px solid #b8cdbd;
-  border-radius: 16px;
-  padding: 4px clamp(6px, 1.5cqw, 22px);
-  background: white;
-  color: inherit;
-  font:
-    700 16px Arial,
-    sans-serif;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.paint-game button:hover {
-  border-color: #335f4d;
-}
-.paint-game button:active {
-  background: #e7efdf;
-}
-.paint-game button:focus-visible {
-  outline: 3px solid #335f4d;
-  outline-offset: 1px;
-}
-.paint-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-}
-.paint-title {
-  flex: 1;
-}
-.paint-title h1 {
-  font:
-    bold clamp(21px, 3cqw, 36px) / 1.05 Georgia,
-    serif;
+.paint-game h1 {
+  justify-content: center;
   text-wrap: balance;
+  line-height: 1.04;
 }
-.paint-title p {
-  font-size: 14px;
-  margin-top: 4px;
+.paint-game h1:has(.paint-progress) {
+  font-size: clamp(21px, min(4cqw, 5.8cqh), 44px);
 }
 .paint-progress {
-  display: grid;
-  gap: 3px;
-  margin-inline: 1cqw;
+  display: block;
+  font:
+    700 clamp(14px, 1.55cqw, 20px) 'Trebuchet MS',
+    sans-serif;
+  letter-spacing: normal;
+  margin-top: 3px;
 }
-.paint-progress span {
-  font-size: 14px;
+.paint-game button:focus-visible {
+  outline-offset: 1px;
 }
 .paint-category-grid,
 .paint-picture-grid,
 .paint-gallery {
   display: grid;
-  gap: clamp(8px, 1.5cqmin, 18px);
+  gap: clamp(12px, 2.6cqmin, 26px);
   min-height: 0;
 }
 .paint-category-grid {
@@ -110,35 +76,50 @@
 }
 .paint-game .paint-card {
   display: grid;
+  align-items: stretch;
   grid-template-rows: minmax(0, 1fr) auto;
-  padding: 0 0 clamp(4px, 1.6cqh, 18px);
-  border-radius: 20px;
-  gap: 4px;
+  padding: 0;
+  border-radius: 24px;
+  gap: 0;
+  text-align: left;
+  grid-template-columns: minmax(0, 1fr);
 }
 .paint-cover {
+  position: relative;
   background: var(--card-color);
-  border-radius: 19px 19px 45% 0 / 19px 19px 12% 0;
+  border-radius: 21px 21px 0 0;
+  border-bottom: 3px solid;
   min-height: 0;
 }
 .paint-cover svg {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   padding: 4px;
 }
-.paint-card h2 {
-  font-size: clamp(16px, 3cqh, 26px);
-  padding-inline: 4px;
-  text-wrap: balance;
+.paint-copy {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 5px;
+  padding: clamp(5px, 1.7cqh, 18px) clamp(8px, 1.4cqw, 22px);
 }
-.paint-category-grid h2 {
-  font:
-    bold clamp(20px, 3cqw, 36px) Georgia,
-    serif;
+.paint-copy h2 {
+  font-size: clamp(17px, min(2.4cqw, 4cqh), 32px);
+  line-height: 1.05;
 }
-.paint-card span {
-  font-size: 14px;
-  color: #38634b;
+.paint-copy span {
+  font-size: clamp(14px, 1.5cqw, 20px);
+  margin-top: 4px;
+}
+.paint-copy svg {
+  grid-row: 1/3;
+  grid-column: 2;
+  width: clamp(28px, 4cqw, 46px);
+  background: var(--card-color);
+  border: 3px solid;
+  border-radius: 50%;
 }
 .paint-workspace {
   display: grid;
@@ -152,7 +133,7 @@
   place-items: center;
   padding: 4px;
   background: white;
-  border: 1px solid #b8cdbd;
+  border: 3px solid;
   border-radius: 18px;
 }
 .paint-art {
@@ -174,11 +155,21 @@
 .paint-details {
   pointer-events: none;
 }
+.paint-game svg text {
+  stroke: none;
+  font-weight: 400;
+}
+.paint-game .paint-details text,
+.paint-cover svg text {
+  font-size: 32px;
+  font-weight: bold;
+}
 .paint-palette {
   display: grid;
   align-items: center;
   padding: 6px;
-  background: #e8eee4;
+  align-content: center;
+  gap: 12px;
   border-radius: 18px;
 }
 .paint-swatches {
@@ -194,20 +185,13 @@
   height: clamp(64px, 18cqh, 92px);
 }
 .paint-swatch[aria-pressed='true'] {
-  border: 4px solid #285840;
+  outline: 3px solid #1065cd;
+  outline-offset: 1px;
 }
-.paint-color-chip,
-.paint-color-chip b {
+.paint-color-chip {
   display: grid;
   place-items: center;
   border-radius: 50%;
-}
-.paint-color-chip {
-  width: 52px;
-  height: 52px;
-  border: 1px solid #0002;
-}
-.paint-color-chip b {
   width: 30px;
   height: 30px;
   background: white;
@@ -226,14 +210,16 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: #29483f66;
+  background: #193550aa;
   z-index: 1;
   text-align: center;
 }
 .paint-dialog > div {
   padding: 18px;
   border-radius: 22px;
-  background: #f7f7f0;
+  background: #fff8e8;
+  border: 4px solid;
+  box-shadow: 0 6px var(--ink);
 }
 .paint-dialog p {
   margin: 12px 0;
@@ -241,7 +227,41 @@
 .paint-dialog button {
   margin: 4px;
 }
-@container (height < 404px) {
+.paint-dialog [data-action='keep'],
+.paint-celebration button {
+  background: #a3eadc;
+}
+.paint-dialog [data-action='clear'] {
+  background: #ffbbbf;
+}
+.paint-palette p {
+  text-align: center;
+  font-size: 16px;
+}
+@container (height < 580px) and (aspect-ratio > 1) {
+  .paint-palette p {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .paint-copy .paint-prompt {
+    display: none;
+  }
+  .paint-copy svg {
+    width: 28px;
+    border-width: 2px;
+  }
+  .paint-copy {
+    padding: 4px 8px;
+  }
+  .paint-paged strong {
+    font-size: 16px;
+    padding-block: 2px;
+  }
+}
+@container (height < 425px) {
   .paint-card h2 {
     font-size: 16px;
   }
@@ -249,31 +269,41 @@
     height: 64px;
   }
 }
-@container (height < 364px) {
+@container (height < 392px) {
   .paint-workspace {
     grid-template-columns: minmax(0, 1fr) 292px;
   }
   .paint-swatches {
     grid-template-columns: repeat(4, 1fr);
   }
-  .paint-title p {
-    font-size: 12px;
-  }
 }
-@container (width < 850px) {
-  .paint-header {
+@container (width < 800px) {
+  .paint-game header {
+    grid-template-columns: auto 1fr auto;
+  }
+  .paint-game header div {
     gap: 6px;
   }
-  .paint-header button {
-    font-size: 14px;
-    padding-inline: 8px;
+  .paint-game .cl-back span {
+    display: none;
   }
-  .paint-progress {
-    font-size: 14px;
-    margin: 0;
+  .paint-game h1 {
+    font-size: clamp(19px, 4.6cqw, 34px);
   }
-  .paint-title h1 {
-    font-size: 20px;
+}
+@container (height >= 580px) and (aspect-ratio > 1) {
+  .paint-workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .paint-swatches {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+  }
+  .paint-game .paint-swatch {
+    width: clamp(64px, 9cqw, 116px);
+    height: clamp(64px, 10cqh, 94px);
   }
 }
 @container (aspect-ratio <= 1) {
@@ -300,20 +330,18 @@
   }
 }
 @container (width < 620px) {
-  .paint-header:has(.paint-progress) {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-  }
-  .paint-header .paint-title {
-    grid-column: 1/-1;
+  .paint-game header:has(.paint-progress) h1 {
     grid-row: 1;
-  }
-  .paint-progress {
-    grid-row: 3;
     grid-column: 1/-1;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
+  }
+  .paint-game header:has(.paint-progress) div {
+    grid-column: 3;
+  }
+  .paint-copy svg {
+    display: none;
+  }
+  .paint-copy {
+    grid-template-columns: 1fr;
   }
   .paint-paged {
     grid-template-columns: 64px 1fr 64px;

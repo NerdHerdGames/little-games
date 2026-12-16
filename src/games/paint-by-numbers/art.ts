@@ -1,294 +1,29 @@
-import { PLANETS, type PlanetData } from '../../data/planets';
+import {
+  COLORS,
+  ellipse,
+  picture,
+  rect,
+  shape,
+  star,
+  type CategoryId,
+  type Picture,
+  type Region,
+} from './picture';
+import { spacePictures } from './spaceArt';
 
-export const ART_WIDTH = 1000;
-export const ART_HEIGHT = 700;
-
-export const COLORS = [
-  { name: 'Red', hex: '#e95555' },
-  { name: 'Orange', hex: '#f6a044' },
-  { name: 'Yellow', hex: '#f5d45c' },
-  { name: 'Green', hex: '#76b984' },
-  { name: 'Blue', hex: '#68afe0' },
-  { name: 'Purple', hex: '#a78acb' },
-  { name: 'Brown', hex: '#ba8864' },
-  { name: 'Gray', hex: '#a4b0bc' },
-  { name: 'Off-white', hex: '#ede7db' },
-  { name: 'Black', hex: '#222222' },
-  { name: 'Cream', hex: '#f2ddb6' },
-  { name: 'Golden brown', hex: '#ca8a42' },
-  { name: 'Dark gray', hex: '#737d87' },
-  { name: 'Rust', hex: '#c67c5a' },
-] as const;
-
-export interface Region {
-  path: string;
-  color: number;
-  x: number;
-  y: number;
-}
-export interface Picture {
-  id: string;
-  title: string;
-  category: CategoryId;
-  width: number;
-  height: number;
-  /** Top-left of the artwork frame; canvas input stays local to this frame. */
-  origin?: { x: number; y: number };
-  regions: Region[];
-  details: string[];
-}
-export const CATEGORIES = [
-  { id: 'space', title: 'Space', subtitle: 'A universe of color', color: '#e9e3f5' },
-  { id: 'vehicles', title: 'Vehicles', subtitle: 'Ready, set, create!', color: '#dcecf9' },
-  { id: 'animals', title: 'Animals', subtitle: 'Meet your colorful friends', color: '#e3efd9' },
-  { id: 'food', title: 'Food', subtitle: 'A little plate of happiness', color: '#fce7d8' },
-] as const;
-export type CategoryId = (typeof CATEGORIES)[number]['id'];
-
-const ellipse = (x: number, y: number, rx: number, ry: number, color: number): Region => ({
-  path: `M ${x - rx} ${y} a ${rx} ${ry} 0 1 0 ${rx * 2} 0 a ${rx} ${ry} 0 1 0 ${-rx * 2} 0 Z`,
-  color,
-  x,
-  y,
-});
-const rect = (x: number, y: number, w: number, h: number, color: number): Region => ({
-  path: `M ${x} ${y} h ${w} v ${h} h ${-w} Z`,
-  color,
-  x: x + w / 2,
-  y: y + h / 2,
-});
-const shape = (path: string, color: number, x: number, y: number): Region => ({
-  path,
-  color,
-  x,
-  y,
-});
-const star = (x: number, y: number, size = 30): Region => {
-  const points = Array.from({ length: 10 }, (_, i) => {
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    const radius = i % 2 ? size * 0.48 : size;
-    return `${x + Math.cos(angle) * radius} ${y + Math.sin(angle) * radius}`;
-  });
-  return shape(`M ${points.join(' L ')} Z`, 3, x, y);
-};
-const spaceStars = (): Region[] => [
-  star(65, 105, 35),
-  star(935, 105, 35),
-  star(935, 645, 38),
-  star(65, 645, 32),
-];
-const picture = (
-  id: string,
-  title: string,
-  category: CategoryId,
-  regions: Region[],
-  details: string[] = [],
-  size = { width: ART_WIDTH, height: ART_HEIGHT },
-): Picture => ({ id, title, category, regions, details, ...size });
-
-function planet(id: string, title: string, base: number): Picture {
-  const radius = id === 'saturn' ? 320 : 335;
-  const regions = [...spaceStars(), ellipse(500, 350, radius, radius, base)];
-  const details: string[] = [];
-  if (id === 'earth') {
-    regions[4]!.x = 682.7;
-    regions[4]!.y = 380.5;
-    regions.push(
-      shape(
-        'M 309.7 152 L 401 91.1 L 515.2 114 L 538.1 205.3 L 469.5 258.6 L 507.6 327.2 L 431.5 372.8 L 385.8 289.1 L 294.4 273.9 Z',
-        4,
-        408.6,
-        205.3,
-      ),
-      shape(
-        'M 469.5 410.9 L 583.8 380.5 L 621.8 464.2 L 560.9 593.6 L 507.6 631.7 L 492.4 525.1 Z',
-        4,
-        545.7,
-        479.4,
-      ),
-    );
-  } else if (id === 'jupiter' || id === 'venus' || id === 'neptune' || id === 'uranus') {
-    regions[4]!.y = 121.6;
-    regions.push(
-      shape(
-        'M 183.3 243.4 Q 500 296.7 816.7 243.4 A 335 335 0 0 1 835 350 Q 500 410.9 165 350 A 335 335 0 0 1 183.3 243.4 Z',
-        id === 'jupiter' ? 7 : 5,
-        500,
-        334.8,
-      ),
-      shape(
-        'M 183.3 456.6 Q 500 502.3 816.7 456.6 A 335 335 0 0 1 761.9 558.6 Q 500 593.6 238.1 558.6 A 335 335 0 0 1 183.3 456.6 Z',
-        id === 'jupiter' ? 2 : 6,
-        500,
-        532.7,
-      ),
-    );
-    if (id === 'jupiter') regions.push(ellipse(629.4, 456.6, 83.8, 44.2, 1));
-  } else if (id === 'saturn') {
-    regions[4]!.y = 233.6;
-    regions.push(
-      shape(
-        'M 182.9 371.8 C -147.3 524.5 92.7 699.1 601.8 527.5 C 1052.7 376.2 1089.1 160.9 809.8 251.1 L 814.2 323.8 C 958.2 291.8 852 400.9 572.7 470.7 C 310.9 542 34.5 521.6 187.3 443.1 Z',
-        7,
-        310.9,
-        521.6,
-      ),
-    );
-  } else {
-    regions[4]!.x = 591.4;
-    regions[4]!.y = 350;
-    regions.push(
-      ellipse(378.2, 213, 68.5, 53.3, id === 'mars' ? 7 : 8),
-      ellipse(621.8, 487, 82.2, 68.5, id === 'mars' ? 2 : 7),
-      ellipse(340.1, 456.6, 42.6, 45.7, id === 'mars' ? 7 : 8),
-    );
-  }
-  return picture(id, title, 'space', regions, details);
+export function paintNumbers(picture: Picture): number[] {
+  return [...new Set(picture.regions.map((r) => r.color))].sort((a, b) => a - b);
 }
 
-function dwarfPlanet({ id, name }: PlanetData): Picture {
-  const regions = spaceStars();
-  if (id === 'ceres') {
-    regions.push(
-      ellipse(500, 350, 335, 335, 8),
-      ellipse(365, 230, 100, 78, 13),
-      ellipse(630, 450, 110, 90, 13),
-      ellipse(330, 475, 48, 42, 13),
-      ellipse(346, 222, 32, 26, 9),
-      ellipse(399, 245, 20, 18, 9),
-    );
-    regions[4]!.x = 640;
-    regions[4]!.y = 250;
-    regions[5]!.y = 270;
-  } else if (id === 'pluto') {
-    regions.push(
-      ellipse(500, 350, 335, 335, 11),
-      ellipse(335, 190, 70, 40, 7),
-      ellipse(590, 610, 65, 30, 7),
-      shape(
-        'M 500 540 C 480 515 340 420 335 340 C 326 235 453 200 500 290 C 547 200 674 235 665 340 C 660 420 520 515 500 540 Z',
-        9,
-        500,
-        390,
-      ),
-    );
-    regions[4]!.x = 725;
-    regions[4]!.y = 350;
-  } else if (id === 'haumea') {
-    regions.push(
-      shape(
-        'M 110 385 C 5 350 110 265 420 220 C 715 175 970 210 910 285 L 885 300 C 925 246 710 218 430 260 C 180 297 95 335 138 350 Z',
-        13,
-        810,
-        225,
-      ),
-      ellipse(500, 350, 365, 215, 9),
-      ellipse(345, 360, 55, 40, 8),
-      ellipse(630, 310, 70, 45, 8),
-      shape(
-        'M 130 350 C 70 400 270 445 550 400 C 810 355 930 295 870 280 L 895 250 C 1015 290 850 405 560 450 C 260 505 20 445 110 385 Z',
-        13,
-        500,
-        438,
-      ),
-    );
-    regions[5]!.y = 240;
-  } else if (id === 'makemake') {
-    regions.push(
-      ellipse(500, 350, 335, 335, 14),
-      shape(
-        'M 315 170 Q 390 130 445 180 Q 470 230 420 270 Q 385 300 400 350 Q 410 410 345 430 Q 280 430 270 365 Q 310 320 285 275 Q 265 220 315 170 Z',
-        12,
-        355,
-        250,
-      ),
-      shape(
-        'M 555 430 Q 615 395 665 450 Q 700 490 655 535 Q 600 575 550 530 Q 515 480 555 430 Z',
-        11,
-        605,
-        485,
-      ),
-    );
-    regions[4]!.x = 600;
-    regions[4]!.y = 260;
-  } else {
-    regions.push(
-      ellipse(500, 350, 335, 335, 9),
-      shape(
-        'M 290 205 Q 330 145 415 170 Q 470 185 440 225 Q 400 240 370 290 Q 340 325 300 285 Q 275 250 290 205 Z',
-        8,
-        355,
-        220,
-      ),
-      shape(
-        'M 570 440 Q 610 395 660 435 Q 700 470 655 510 Q 625 525 600 555 Q 550 575 535 530 Q 530 485 570 440 Z',
-        8,
-        605,
-        490,
-      ),
-      ellipse(390, 525, 40, 28, 8),
-    );
-  }
-  return picture(id, name, 'space', regions);
-}
-
-function solarSystem(): Picture {
-  const regions: Region[] = [ellipse(285, 330, 230, 230, 3)];
-  const accents: Region[] = [];
-  for (let i = 0; i < 12; i++) {
-    const angle = (i * Math.PI) / 6;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const point = (radius: number, sideways: number): string =>
-      `${(285 + cos * radius - sin * sideways).toFixed(1)} ${(330 + sin * radius + cos * sideways).toFixed(1)}`;
-    accents.push(
-      shape(
-        `M ${point(238, -18)} C ${point(254, -30)} ${point(258, -10)} ${point(275, 0)} C ${point(259, -3)} ${point(256, 26)} ${point(238, 18)} Q ${point(246, 0)} ${point(238, -18)} Z`,
-        2,
-        285 + cos * 251,
-        330 + sin * 251,
-      ),
-    );
-  }
-  const details: string[] = [];
-  const worlds = [
-    ['Mercury', 8, 575, 140, 65],
-    ['Venus', 2, 640, 480, 92],
-    ['Earth', 5, 795, 155, 100],
-    ['Mars', 1, 845, 495, 82],
-    ['Jupiter', 7, 1065, 175, 150],
-    ['Saturn', 3, 1120, 505, 125],
-    ['Uranus', 5, 1450, 155, 105],
-    ['Neptune', 6, 1450, 490, 100],
-  ] as const;
-  details.push('<text x="285" y="640">Sun</text>');
-  for (const [name, color, x, y, r] of worlds) {
-    const body = ellipse(x, y, r, r, color);
-    regions.push(body);
-    details.push(`<text x="${x}" y="${y + r + 35}">${name}</text>`);
-    if (name === 'Earth') {
-      body.x = x + 52;
-      body.y = y - 20;
-      accents.push(
-        shape(
-          'M 755 95 Q 775 80 790 100 L 797 124 Q 781 130 783 146 L 769 163 Q 751 160 752 142 L 738 130 L 742 108 Z',
-          4,
-          766,
-          122,
-        ),
-        shape('M 809 170 Q 828 166 838 184 L 829 205 L 815 235 L 806 208 L 798 190 Z', 4, 817, 191),
-      );
-    }
-    if (name === 'Jupiter') accents.push(ellipse(x + 55, y + 55, 55, 32, 1));
-    if (name === 'Saturn')
-      details.push(`<ellipse cx="${x}" cy="${y}" rx="180" ry="36" fill="none"/>`);
-  }
-  regions.push(...accents);
-  return picture('solar-system', 'Solar System', 'space', regions, details, {
-    width: 1600,
-    height: ART_HEIGHT,
-  });
-}
+export {
+  ART_HEIGHT,
+  ART_WIDTH,
+  CATEGORIES,
+  COLORS,
+  type CategoryId,
+  type Picture,
+  type Region,
+} from './picture';
 
 function vehicle(id: string, title: string, color: number): Picture {
   const regions: Region[] = [];
@@ -854,20 +589,7 @@ function food(id: string, title: string): Picture {
 }
 
 export const PICTURES: readonly Picture[] = [
-  solarSystem(),
-  ...(
-    [
-      ['mercury', 'Mercury', 8],
-      ['venus', 'Venus', 2],
-      ['earth', 'Earth', 5],
-      ['mars', 'Mars', 1],
-      ['jupiter', 'Jupiter', 3],
-      ['saturn', 'Saturn', 3],
-      ['uranus', 'Uranus', 5],
-      ['neptune', 'Neptune', 5],
-    ] as const
-  ).map(([id, title, color]) => planet(id, title, color)),
-  ...PLANETS.map(dwarfPlanet),
+  ...spacePictures,
   ...(
     [
       ['police-car', 'Police Car', 10],

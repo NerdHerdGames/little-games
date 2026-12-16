@@ -8,6 +8,7 @@ import {
   CATEGORIES,
   COLORS,
   PICTURES,
+  paintNumbers,
   picturePage,
   thumbnail,
   type CategoryId,
@@ -15,7 +16,27 @@ import {
 } from './art';
 import { PaintSurface } from './PaintSurface';
 import { DEFAULT_BRUSH_RADIUS } from './rules';
+import { arrow, audioIcon, colorHeader, icon } from '../../ui/ColorHeader';
+import { colorBadge } from '../../ui/ColorGameUI';
 import './style.css';
+
+const badge = colorBadge(
+  '#a3eadc',
+  `<rect x="15" y="12" width="31" height="40" rx="5" fill="white"/>
+<path d="M23 25q0-9 10-6t-3 12l-7 6h12" fill="none"/>
+<path d="M31 49l4-10 16-16q6-4 8 6L41 46Z" fill="#ffda85"/><path d="M35 39l6 7-10 3Z" fill="#ffbbbF"/>`,
+);
+const resetIcon = icon('<path d="M7 14a14 14 0 1 1-1 12M7 5v10h10"/>');
+const cardColors = ['#a3eadc', '#ffda85', '#ffbbbf', '#badaff', '#dbc7ff', '#c5e99e'];
+
+function card(picture: Picture, title: string, subtitle: string, index: number, action: string) {
+  return button(
+    action,
+    `<div class="paint-cover">${thumbnail(picture)}</div>
+<div class="paint-copy"><h2>${title}</h2><span class="${subtitle ? '' : 'paint-prompt'}">${subtitle || 'Let’s color'}</span>${arrow}</div>`,
+    `class="paint-card" style="--card-color:${cardColors[index]}"`,
+  );
+}
 
 const button = (action: string, label: string, extra = ''): string =>
   `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
@@ -45,7 +66,7 @@ export class PaintByNumbersScene extends Phaser.Scene {
     this.canvas = undefined;
     this.leaving = false;
     this.resetPending = false;
-    this.menu = new ActionMenu(actions, 'paint-game', 'Paint by Numbers');
+    this.menu = new ActionMenu(actions, 'paint-game color-theme', 'Paint by Numbers');
     this.resize = new ResizeObserver(() => this.surface?.draw());
     this.showCategories();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -84,28 +105,34 @@ export class PaintByNumbersScene extends Phaser.Scene {
 
   private header(title: string, back: string): string {
     const painting = this.screen === 'painting';
-    return `<header class="paint-header">
-    ${button('back', '‹ ' + back)}
-    <div class="paint-title"><h1>${title}</h1>${painting ? '<p id="paint-instruction">Pick a number, then color its matching spaces.</p>' : ''}</div>
-    ${painting ? '<div class="paint-progress" role="status"><strong data-color-status></strong><span data-progress-count></span></div>' + button('reset', 'Start over') : ''}
-    ${button('mute', preferences.current.muted ? 'Sound off' : 'Sound on', `aria-pressed="${preferences.current.muted}"`)}
-    </header>`;
+    const heading = painting
+      ? `<span>${title}<small class="paint-progress" role="status"><strong data-color-status></strong> · <span data-progress-count></span></small></span>`
+      : title;
+    return colorHeader(
+      heading,
+      preferences.current.muted,
+      this.screen === 'categories' ? badge : '',
+      painting ? button('reset', resetIcon, 'aria-label="Start over"') : '',
+      back,
+    );
   }
 
   private showCategories(): void {
     this.screen = 'categories';
     this.menu.setContent(
-      `${this.header('Paint by Numbers', 'Games')}<main class="paint-category-grid" aria-label="Choose a collection">${CATEGORIES.map(
-        (category) => {
+      `${this.header('Paint by Numbers', 'Library')}<main class="paint-category-grid" aria-label="Choose a collection">${CATEGORIES.map(
+        (category, index) => {
           const pictures = PICTURES.filter((p) => p.category === category.id);
           const cover =
             pictures.find((p) =>
               ['saturn', 'school-bus', 'butterfly', 'breakfast'].includes(p.id),
             ) ?? pictures[0]!;
-          return button(
+          return card(
+            cover,
+            category.title,
+            `${pictures.length} pictures`,
+            index,
             `category:${category.id}`,
-            `<div class="paint-cover">${thumbnail(cover)}</div><h2>${category.title}</h2><span>${pictures.length} pictures</span>`,
-            `class="paint-card" style="--card-color:${category.color}"`,
           );
         },
       ).join('')}</main>`,
@@ -135,11 +162,13 @@ export class PaintByNumbersScene extends Phaser.Scene {
       `${this.header(collection.title, 'Collections')}<main class="paint-gallery ${paged ? 'paint-paged' : ''}" aria-label="Choose a picture">
       ${paged ? button('prev-page', '‹', 'aria-label="Previous page"') : ''}
       <div class="paint-picture-grid">${items
-        .map((p) =>
-          button(
+        .map((p, index) =>
+          card(
+            p,
+            p.title,
+            this.current?.id === p.id ? 'Continue coloring' : '',
+            index,
             `picture:${p.id}`,
-            `<div class="paint-cover">${thumbnail(p)}</div><h2>${p.title}</h2>${this.current?.id === p.id ? '<span>Continue coloring</span>' : ''}`,
-            `class="paint-card" style="--card-color:${collection.color}"`,
           ),
         )
         .join('')}</div>
@@ -159,17 +188,17 @@ export class PaintByNumbersScene extends Phaser.Scene {
     const reuse = !restart && this.current?.id === picture.id && this.canvas && this.surface;
     this.current = picture;
     this.category = picture.category;
-    const colors = [...new Set(picture.regions.map((r) => r.color))].sort((a, b) => a - b);
+    const colors = paintNumbers(picture);
     if (!reuse || !colors.includes(this.selected)) this.selected = colors[0]!;
     this.menu.setContent(`${this.header(picture.title, 'Pictures')}
       <div class="paint-workspace"><section class="paint-paper" aria-label="Numbered coloring picture"><div class="paint-art" style="--paint-art-aspect:${picture.width} / ${picture.height}"><canvas width="${picture.width}" height="${picture.height}" role="img" aria-label="${picture.title}. White sections with numbers. Drag a matching color inside each section." aria-describedby="paint-instruction"></canvas><svg viewBox="${picture.origin?.x ?? 0} ${picture.origin?.y ?? 0} ${picture.width} ${picture.height}" class="paint-details" aria-hidden="true"><g stroke="#344757" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="#344757" font-family="Arial" font-size="22" text-anchor="middle">${picture.details.join('')}</g></svg></div></section>
-      <aside class="paint-palette" aria-label="Numbered color palette"><div class="paint-swatches">${colors
+      <aside class="paint-palette" aria-label="Numbered color palette"><p id="paint-instruction">Pick a number, then color its matching spaces.${picture.id === 'solar-system' ? ' Sizes and distances not to scale.' : ''}</p><div class="paint-swatches">${colors
         .map((number) => {
           const color = COLORS[number - 1]!;
           return button(
             `color:${number}`,
-            `<span class="paint-color-chip" style="background:${color.hex}"><b>${number}</b></span><span class="paint-color-check" aria-hidden="true"></span>`,
-            `class="paint-swatch" aria-label="Color ${number}, ${color.name}" aria-pressed="${this.selected === number}"`,
+            `<b class="paint-color-chip">${number}</b><span class="paint-color-check" aria-hidden="true"></span>`,
+            `class="paint-swatch" style="background-color:${color.hex}" aria-label="Color ${number}, ${color.name}" aria-pressed="${this.selected === number}"`,
           );
         })
         .join('')}</div></aside></div>
@@ -220,7 +249,7 @@ export class PaintByNumbersScene extends Phaser.Scene {
       preferences.toggleMute();
       const control = this.menu.root.querySelector('[data-action="mute"]');
       if (control) {
-        control.textContent = preferences.current.muted ? 'Sound off' : 'Sound on';
+        control.innerHTML = audioIcon(preferences.current.muted);
         control.setAttribute('aria-pressed', String(preferences.current.muted));
       }
     } else if (id.startsWith('category:')) this.showPictures(id.slice(9) as CategoryId);
@@ -242,7 +271,7 @@ export class PaintByNumbersScene extends Phaser.Scene {
     actions.clearPaint();
     const dialog = this.menu.root.querySelector<HTMLElement>('.paint-' + name)!;
     dialog.toggleAttribute('hidden', !open);
-    for (const selector of ['.paint-header', '.paint-workspace']) {
+    for (const selector of ['header', '.paint-workspace']) {
       const element = this.menu.root.querySelector<HTMLElement>(selector);
       if (element) {
         element.inert = open;

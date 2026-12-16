@@ -39,6 +39,11 @@ export class PaintSurface {
     outline.translate(-origin.x, -origin.y);
     picture.regions.forEach((region, id) => {
       const path = new Path2D(region.path);
+      // Erase rather than painting over another ID. Blending two IDs at
+      // an antialiased edge could create an unrelated, invisible section.
+      hitCtx.globalCompositeOperation = 'destination-out';
+      hitCtx.fill(path);
+      hitCtx.globalCompositeOperation = 'source-over';
       hitCtx.fillStyle = `rgb(${id + 1},0,0)`;
       hitCtx.fill(path);
       outline.globalCompositeOperation = 'destination-out';
@@ -69,6 +74,8 @@ export class PaintSurface {
       owners,
       columns,
       picture.regions.map((r) => r.color),
+      SAMPLE_SIZE,
+      picture.regions.map((r) => !!r.tapToFill),
     );
     this.labels = picture.regions.map((region, id) => {
       // Keep labels inside the exposed part of overlapping sections, away from edges.

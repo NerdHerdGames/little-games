@@ -20,6 +20,7 @@ export class Painting {
     readonly columns: number,
     readonly colors: readonly number[],
     readonly sampleSize = SAMPLE_SIZE,
+    readonly tapToFill: readonly boolean[] = [],
   ) {
     this.painted = new Uint8Array(owners.length);
     this.totals = colors.map(() => 0);
@@ -82,7 +83,7 @@ export class Painting {
       }
     const finished: number[] = [];
     for (const owner of touched) {
-      if (this.counts[owner]! / this.totals[owner]! >= 0.88) {
+      if (this.tapToFill[owner] || this.counts[owner]! / this.totals[owner]! >= 0.88) {
         this.complete.add(owner);
         finished.push(owner);
       }
