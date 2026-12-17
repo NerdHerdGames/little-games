@@ -35,7 +35,10 @@ export class TraceAdapter {
     const matrix = this.surface?.getScreenCTM();
     if (!matrix) return;
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    this.state.requestTrace({ phase, x: point.x, y: point.y });
+    const action: TraceAction = { phase, x: point.x, y: point.y };
+    // Keep the starting target 64 CSS pixels across even on a small sheet.
+    if (phase === 'start') action.pickupRadius = 32 / Math.hypot(matrix.a, matrix.b);
+    this.state.requestTrace(action);
   }
 
   private down = (event: PointerEvent): void => {

@@ -5,8 +5,9 @@ import { goToScene } from '../../core/SceneTransitions';
 import { actions, preferences } from '../../core/services';
 import { TraceAdapter } from '../../input/TraceAdapter';
 import { ActionMenu } from '../../ui/ActionMenu';
-import { LETTERS } from './letters';
+import { LETTERS, type Letter } from './letters';
 import {
+  pickerLayout,
   nextLetterIndex,
   pointAt,
   startTrace,
@@ -18,6 +19,10 @@ import './style.css';
 
 const button = (action: string, text: string, extra = ''): string =>
   `<button type="button" data-action="${action}" ${extra}>${text}</button>`;
+const exampleFor = (letter: Letter) =>
+  letter.letter === 'X'
+    ? `Like the x in ${letter.example}`
+    : `${letter.letter} as in ${letter.example}`;
 const pencil =
   '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 31 31 10l9 9-21 21-12 3Z" fill="#f2bd68" stroke="currentColor" stroke-width="2.5"/><path d="m10 31 9 9m8-26 9 9M7 43l4-10 6 6Z" fill="#fffaf0" stroke="currentColor" stroke-width="2.5"/></svg>';
 
@@ -29,6 +34,8 @@ export class AlphabetTracingScene extends Phaser.Scene {
   private trace: TraceState = startTrace();
   private leaving = false;
   private completed = new Set<number>();
+  private page = 0;
+  private resize!: ResizeObserver;
   private speechCheck = 0;
 
   constructor() {
@@ -43,8 +50,11 @@ export class AlphabetTracingScene extends Phaser.Scene {
     this.menu = new ActionMenu(actions, 'alphabet-tracing', 'Alphabet Trail');
     this.adapter = new TraceAdapter(this.menu.root, actions);
     this.speech = new LetterSpeech(() => preferences.current.muted);
+    this.page = 0;
+    this.resize = new ResizeObserver(() => this.layoutPicker());
     this.render();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.resize.disconnect();
       this.adapter.destroy();
       this.speech.destroy();
       this.menu.destroy();
@@ -74,7 +84,9 @@ export class AlphabetTracingScene extends Phaser.Scene {
         this.completed.add(this.index);
         this.speech.name(letter.name);
         this.paintTrace();
-        this.menu.root.querySelector<HTMLButtonElement>('[data-action="next"]')?.focus();
+        this.menu.root
+          .querySelector<HTMLButtonElement>('[data-action="next"]')
+          ?.focus({ preventScroll: true });
         break;
       }
       if (this.trace.stroke !== before.stroke || !this.trace.drawing) this.speech.stopSound();
@@ -84,6 +96,11 @@ export class AlphabetTracingScene extends Phaser.Scene {
   }
 
   private activate(id: string, time: number): void {
+    if (id === 'previous-page' || id === 'next-page') {
+      this.page = 1 - this.page;
+      this.layoutPicker(true);
+      return;
+    }
     if (id === 'library') return this.leave();
     if (id === 'letters') return this.showLetters();
     if (id === 'mute') {
@@ -112,26 +129,48 @@ export class AlphabetTracingScene extends Phaser.Scene {
       this.adapter.reset();
       this.speech.name(LETTERS[selected]!.name);
       this.render();
-      this.menu.root.querySelector<SVGSVGElement>('[data-trace-surface]')?.focus();
+      this.menu.root
+        .querySelector<SVGSVGElement>('[data-trace-surface]')
+        ?.focus({ preventScroll: true });
     }
   }
 
+  private layoutPicker(turningPage = false): void {
+    const picker = this.menu.root.querySelector<HTMLElement>('.at-picker');
+    if (!picker) return;
+    const { columns, paged } = pickerLayout(picker.clientWidth, picker.clientHeight);
+    const focused = document.activeElement;
+    const tiles = [...picker.querySelectorAll<HTMLButtonElement>('.at-letter')];
+    const index = tiles.findIndex((tile) => tile === focused);
+    if (!turningPage && index >= 0) this.page = Math.floor(index / 13);
+    picker.style.setProperty('--columns', String(columns));
+    tiles.forEach((tile, i) => {
+      tile.hidden = paged && Math.floor(i / 13) !== this.page;
+    });
+    const footer = picker.querySelector('footer')!;
+    footer.hidden = !paged;
+    if (paged) footer.querySelector('[data-count]')!.innerHTML = pageCounter(this.page, 2);
+    this.menu.refreshButtons();
+    if (!paged && footer.contains(focused)) tiles[this.page * 13]?.focus({ preventScroll: true });
+  }
+
   private render(): void {
+    this.resize.disconnect();
     const letter = this.index === undefined ? undefined : LETTERS[this.index];
     this.menu.setContent(`
-      <header class="at-header"><div class="at-brand"><span class="at-logo">${pencil}</span><span class="at-brand-copy"><span>Alphabet<span class="at-brand-light"> Trail</span></span>${letter ? '' : '<span class="at-eyebrow">LITTLE HANDS. BIG DISCOVERIES.</span>'}</span></div>
+      <header class="at-header">
+      ${letter ? `${button('letters', '‹ Letters')}<h1>Trace ${letter.letter}</h1>${pageCounter(this.index!, LETTERS.length, 'letters')}<span data-stroke-label></span>` : `<h1>${pencil} Alphabet Trail</h1>`}
       <nav aria-label="Game options">${button('mute', '', 'aria-pressed="false"')}${button('library', 'All games ↗')}</nav></header>
       ${
         letter
           ? `
-        <div class="at-trace-heading"><div class="at-trace-title">${button('letters', '← Back to letters', 'class="at-back"')}<h1>Let’s trace <span>${letter.letter}</span></h1></div><div class="at-stroke-status"><span data-stroke-label></span><div class="at-stroke-dots" data-strokes></div></div>${pageCounter(this.index!, 26, 'letters')}</div>
         <main class="at-workspace">
-          <aside class="at-instructions"><span class="at-eyebrow">A LITTLE LETTER PRACTICE</span><h2>Follow the trail.</h2><p>Start at the numbered dot.<br>Trace in the arrow’s direction.</p>
-          <div class="at-sound-card"><span class="at-sample-letter">${letter.letter}</span><div><span>Listen as you trace</span><strong>“${letter.sound}”</strong><small>${letter.letter === 'X' ? 'Like the x in' : 'As in'} ${letter.example}</small></div></div>
-          <div class="at-listen">${button('hear', '◖)) Letter name')}${button('sound', '◖)) Letter sound')}</div>
-          <p class="at-audio-note" data-audio-note></p>
-          ${button('retry', '↻ Start again', 'class="at-retry"')}</aside>
-          <section class="at-paper" aria-label="Letter tracing practice"><div class="at-paper-caption"><span>YOUR TRACING PAPER</span><span>Finger, stylus, or mouse</span></div>
+          <aside class="at-instructions">
+          <div class="at-prompt"><h2 data-title>${exampleFor(letter)}</h2><p data-feedback role="status"></p><small data-audio-note></small></div>
+          <div class="at-listen">${button('hear', 'Letter name')}${button('sound', `Letter sound “${letter.sound}”`)}</div>
+          ${button('next', `Next letter · ${LETTERS[nextLetterIndex(this.index!)]!.letter} →`, 'hidden class="at-primary"')}
+          ${button('retry', '↻ Start again')}</aside>
+          <section class="at-paper" aria-label="Letter tracing practice">
           <svg data-trace-surface viewBox="0 0 400 400" tabindex="0" role="img" aria-label="Trace uppercase ${letter.letter}. Follow the numbered dot and arrow. Resuming at the dot keeps your progress.">
             <defs><marker id="at-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#24564a" stroke-width="2" stroke-linejoin="round"/></marker></defs>
             <g class="at-writing-lines" aria-hidden="true"><path d="M30 75H370M30 325H370"/><path d="M30 200H370" stroke-dasharray="5 7"/></g>
@@ -146,18 +185,18 @@ export class AlphabetTracingScene extends Phaser.Scene {
             <path data-direction stroke="#24564a" stroke-width="3" marker-end="url(#at-arrow)"/>
             </g><g data-start aria-hidden="true"><circle r="17" fill="#24564a" stroke="#fffdf5" stroke-width="3"/><text text-anchor="middle" y="6" fill="white" font-size="17" font-weight="bold" data-start-number></text></g>
           </svg>
-          <p class="at-feedback" data-feedback role="status" aria-live="polite"></p>
-          <section class="at-complete" data-complete hidden aria-label="Letter complete"><span class="at-complete-mark">✓</span><h2>You traced ${letter.letter}!</h2><p>A lovely letter, made by you.</p><div>${button('next', `Next letter: ${LETTERS[nextLetterIndex(this.index!)]!.letter} →`, 'class="at-primary"')}${button('letters', 'Back to letters')}</div></section>
-          </section>
+</section>
         </main>`
-          : `
-        <main class="at-picker"><div class="at-intro"><h1>Every letter is<br>a little adventure.</h1><p>Pick a letter. Hear its sound.<br>Then follow the trail to make it yours.</p></div>
-        <div class="at-picker-art" aria-hidden="true"><span>A</span><span>B</span><span>C</span><svg viewBox="0 0 100 100"><path d="M15 80Q35 20 80 15Q80 65 15 80" fill="#a7c6a5"/><path d="M15 80 65 35" stroke="#49765e" stroke-width="3"/></svg></div>
-        <section class="at-letters-section" aria-label="Choose a letter"><div class="at-letter-grid">${LETTERS.map((entry, i) => button(`letter:${i}`, `${entry.letter}${this.completed.has(i) ? '<small aria-hidden="true">✓</small>' : ''}`, `class="at-letter at-color-${i % 4}" aria-label="Trace ${entry.letter}${this.completed.has(i) ? ', practiced' : ''}"`)).join('')}</div></section>
-        <footer class="at-footer"><span>✦ A little practice, at your own pace.</span><span>Look · Listen · Trace</span></footer></main>`
+          : `<main class="at-picker" aria-label="Choose a letter">
+        <div class="at-letter-grid">${LETTERS.map((entry, i) => button(`letter:${i}`, `${entry.letter}${this.completed.has(i) ? '<small aria-hidden="true">✓</small>' : ''}`, `class="at-letter at-color-${i % 4}" aria-label="Trace ${entry.letter}${this.completed.has(i) ? ', practiced' : ''}"`)).join('')}</div>
+        <footer hidden>${button('previous-page', '‹ Back', 'aria-label="Previous page"')}<div data-count></div>${button('next-page', 'Next ›', 'aria-label="Next page"')}</footer></main>`
       }`);
     this.refreshSound();
-    if (letter) this.paintTrace();
+    const picker = this.menu.root.querySelector<HTMLElement>('.at-picker');
+    if (picker) {
+      this.layoutPicker();
+      this.resize.observe(picker);
+    } else this.paintTrace();
   }
 
   private paintTrace(): void {
@@ -191,29 +230,25 @@ export class AlphabetTracingScene extends Phaser.Scene {
     }
     this.setText(
       '[data-stroke-label]',
-      complete
-        ? 'All strokes complete ✓'
-        : `Stroke ${this.trace.stroke + 1} of ${letter.strokes.length}`,
+      complete ? 'Complete ✓' : `Stroke ${this.trace.stroke + 1} of ${letter.strokes.length}`,
     );
-    const dots = this.menu.root.querySelector('[data-strokes]')!;
-    dots.innerHTML = letter.strokes
-      .map(
-        (_, i) =>
-          `<span class="${i < this.trace.stroke ? 'done' : i === this.trace.stroke ? 'current' : ''}">${i < this.trace.stroke ? '✓' : i + 1}</span>`,
-      )
-      .join('');
-    this.setText(
-      '[data-feedback]',
-      complete
-        ? `Well done! This is ${letter.letter}.`
-        : this.trace.drawing
-          ? 'That’s it. Follow the trail!'
-          : this.trace.distance > 0
-            ? 'Keep going from the numbered dot.'
-            : `Start at dot ${this.trace.stroke + 1}. Take your time.`,
-    );
-    this.menu.root.querySelector('[data-complete]')?.toggleAttribute('hidden', !complete);
-    this.menu.refreshButtons();
+    if (complete) {
+      this.setText('[data-title]', `✓ You traced ${letter.letter}!`);
+      this.setText('[data-feedback]', exampleFor(letter));
+      this.setText('[data-action="retry"]', `Trace ${letter.letter} again`);
+      this.menu.root.querySelector('.at-listen')!.setAttribute('hidden', '');
+      this.menu.root.querySelector('[data-action="next"]')!.removeAttribute('hidden');
+      this.menu.root.querySelector('[data-audio-note]')!.setAttribute('hidden', '');
+      this.menu.refreshButtons();
+    } else
+      this.setText(
+        '[data-feedback]',
+        this.trace.drawing
+          ? 'Follow the arrow.'
+          : this.trace.distance
+            ? 'Continue from the dot.'
+            : `Start at dot ${this.trace.stroke + 1}. Follow the arrow.`,
+      );
   }
 
   private refreshSound(): void {
@@ -226,9 +261,7 @@ export class AlphabetTracingScene extends Phaser.Scene {
       ?.setAttribute('aria-pressed', String(preferences.current.muted));
     this.setText(
       '[data-audio-note]',
-      this.speech.available
-        ? ''
-        : 'For spoken letters, enable an installed English voice on your device.',
+      this.speech.available ? '' : 'Enable an English voice for speech.',
     );
   }
 
@@ -239,6 +272,7 @@ export class AlphabetTracingScene extends Phaser.Scene {
 
   private showLetters(): void {
     const previous = this.index;
+    if (previous !== undefined) this.page = Math.floor(previous / 13);
     this.adapter.reset();
     this.speech.stop();
     this.index = undefined;
@@ -246,7 +280,7 @@ export class AlphabetTracingScene extends Phaser.Scene {
     if (previous !== undefined)
       this.menu.root
         .querySelector<HTMLButtonElement>(`[data-action="letter:${previous}"]`)
-        ?.focus();
+        ?.focus({ preventScroll: true });
   }
 
   private leave(): void {

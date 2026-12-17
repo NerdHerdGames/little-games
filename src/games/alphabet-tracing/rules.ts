@@ -1,6 +1,17 @@
 import type { TraceAction } from '../../input/ActionState';
 import type { Letter, Point } from './letters';
 
+export function pickerLayout(width: number, height: number) {
+  // Each tile needs 64px and an 8px gap except at the outside edges.
+  const capacity = Math.max(1, Math.floor((width + 8) / 72));
+  const rows = Math.floor((height + 8) / 72);
+  const paged = capacity * rows < 26;
+  const preferred = !paged && width >= height ? 9 : 7;
+  const availableRows = paged ? rows - 1 : rows;
+  const minimum = Math.ceil((paged ? 13 : 26) / Math.max(1, availableRows));
+  return { columns: Math.min(capacity, Math.max(minimum, preferred)), paged };
+}
+
 // Hit radii in drawing coordinates, independent of the visible dot and ink.
 const TRACE_RADIUS = 48;
 const END_RADIUS = 28;
@@ -49,7 +60,7 @@ const finishStroke = (letter: Letter, state: TraceState): TraceState => {
 export const tracePoint = (
   letter: Letter,
   state: TraceState,
-  point: Point,
+  point: Point & { pickupRadius?: number },
   phase: TracePhase,
 ): TraceState => {
   if (state.complete) return state;
@@ -65,7 +76,11 @@ export const tracePoint = (
   }
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return state;
   const current = pointAt(stroke, state.distance);
-  if (phase === 'start') return { ...state, drawing: distance(current, point) <= TRACE_RADIUS };
+  if (phase === 'start')
+    return {
+      ...state,
+      drawing: distance(current, point) <= Math.max(TRACE_RADIUS, point.pickupRadius ?? 0),
+    };
   if (!state.drawing) return state;
 
   const length = strokeLength(stroke);

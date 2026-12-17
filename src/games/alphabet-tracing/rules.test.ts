@@ -1,8 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { LETTERS } from './letters';
-import { nextLetterIndex, pointAt, startTrace, strokeLength, tracePoint } from './rules';
+import {
+  nextLetterIndex,
+  pickerLayout,
+  pointAt,
+  startTrace,
+  strokeLength,
+  tracePoint,
+} from './rules';
 
 describe('alphabet tracing', () => {
+  it('fits letter tiles before reserving space for page controls', () => {
+    expect(pickerLayout(900, 238)).toEqual({ columns: 9, paged: false });
+    expect(pickerLayout(736, 900)).toEqual({ columns: 7, paged: false });
+    expect(pickerLayout(620, 260)).toEqual({ columns: 7, paged: true });
+  });
+  it('allows a wider pickup on small screens without moving the stroke', () => {
+    const letter = LETTERS[0]!;
+    const first = letter.strokes[0]![0]!;
+    const start = { x: first.x + 52, y: first.y, pickupRadius: 55 };
+    const state = tracePoint(letter, startTrace(), start, 'start');
+    expect(state).toEqual({ ...startTrace(), drawing: true });
+    expect(tracePoint(letter, state, start, 'move').drawing).toBe(false);
+  });
   it('offers each uppercase letter once with a name, sound, and drawable strokes', () => {
     expect(LETTERS.map(({ letter }) => letter).join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
     for (const letter of LETTERS) {

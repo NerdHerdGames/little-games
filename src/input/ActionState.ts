@@ -22,6 +22,7 @@ export interface PaintAction {
 }
 
 export interface TraceAction {
+  pickupRadius?: number;
   phase: 'start' | 'move' | 'end' | 'cancel';
   x: number;
   y: number;
