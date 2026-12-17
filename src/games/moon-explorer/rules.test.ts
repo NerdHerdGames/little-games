@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { modelExtent, modelPitch, modelRotation } from '../../core/planetShapes';
 import { PLANETS } from '../../data/planets';
+import { needsWorldPages, worldPicker, panelContent } from './layout';
 import { SOLAR_SYSTEM_OBJECTS } from '../../data/solarSystem';
 import {
   advanceExplorer,
@@ -17,6 +18,26 @@ import {
 import { CATALOGUE_DATE, getSystem, MOON_SYSTEMS, moonPage, MOONS_PER_PAGE } from './systems';
 
 describe('Moon Explorer catalogue', () => {
+  it('keeps all ten worlds accessible in both picker layouts', () => {
+    expect(needsWorldPages(1024, 640)).toBe(false);
+    expect(needsWorldPages(928, 334)).toBe(true);
+    expect(needsWorldPages(768, 1024)).toBe(true);
+    const first = worldPicker(0, true);
+    expect(first.match(/data-action="world:/g)).toHaveLength(6);
+    const pages = first + worldPicker(1, true);
+    for (const system of MOON_SYSTEMS) {
+      expect(worldPicker(0, false)).toContain('world:' + system.id);
+      expect(pages).toContain('world:' + system.id);
+    }
+  });
+  it('omits single-page controls and labels the final Saturn page', () => {
+    const earth = panelContent('moons', getSystem('earth'), undefined, 0, false, false);
+    expect(earth).not.toContain('moons:next');
+    expect(earth).not.toContain('page-counter');
+    const saturn = panelContent('moons', getSystem('saturn'), undefined, 36, false, false);
+    expect(saturn).toContain('Page 37 / 37');
+    expect(saturn.match(/data-action="view:moon:/g)).toHaveLength(5);
+  });
   it('frames the shared models including rings and starts each close-up at its landmark', () => {
     for (const system of MOON_SYSTEMS) {
       const moving = advanceExplorer(createExplorer(), 5, false);

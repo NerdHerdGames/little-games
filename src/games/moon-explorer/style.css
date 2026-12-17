@@ -1,356 +1,219 @@
-.earth-moon-explorer {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-  background: #091425;
-  color: #f5f1e4;
-  touch-action: pan-y;
-}
-.earth-moon-explorer h1,
-.earth-moon-explorer h2,
-.earth-moon-explorer h3,
-.earth-moon-explorer p {
-  margin: 0;
-}
-.earth-moon-eyebrow {
-  display: block;
-  font:
-    700 11px/1.5 Arial,
-    sans-serif;
-  letter-spacing: 1.5px;
-  color: #a3c2db;
-}
-.earth-moon-layout {
-  flex: 1;
-  min-height: 0;
+.moon-picker,
+.moon-catalogue,
+.moon-pages,
+.moon-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-}
-.earth-moon-stage {
-  position: relative;
+  min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  background: #091425;
-}
-.earth-moon-view {
-  position: absolute;
-  inset: 0;
-  touch-action: none;
-}
-.earth-moon-view canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.earth-moon-view-heading {
-  position: absolute;
-  top: 24px;
-  left: 28px;
-  pointer-events: none;
-}
-.earth-moon-view-heading strong {
-  display: block;
-  margin-top: 5px;
-  font-size: 21px;
-}
-.earth-moon-load-status {
-  position: absolute;
-  top: 100px;
-  left: 28px;
-  right: 28px;
-  padding: 14px 20px;
-  border: 1px solid #526980;
-  border-radius: 12px;
-  background: #1c314b;
-  font-size: 16px;
-  pointer-events: none;
-}
-.earth-moon-stage-footer {
-  position: absolute;
-  bottom: 22px;
-  left: 20px;
-  right: 20px;
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  pointer-events: none;
-}
-.earth-moon-stage-footer p {
-  padding: 7px 14px;
-  border-radius: 20px;
-  font-size: 14px;
-  color: #c3d7e8;
-  background: rgb(9 20 37 / 85%);
-  text-align: center;
-}
-.earth-moon-tools {
-  display: flex;
-  gap: 10px;
-  pointer-events: auto;
-}
-.earth-moon-tools button {
-  background: rgb(28 49 75 / 95%);
-}
-.earth-moon-world-label {
-  position: absolute;
-  padding: 5px 12px;
-  border: 1px solid #526980;
-  border-radius: 20px;
-  background: rgb(9 20 37 / 90%);
-  color: #f5f1e4;
-  font-size: 14px;
-  transform: translate(-50%, 0);
-  pointer-events: none;
-}
-.earth-moon-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px;
-  border-left: 1px solid #344960;
-  background: #14253d;
-  overflow: auto;
+  gap: 8px;
 }
 .moon-picker {
-  padding: 30px clamp(18px, 4vw, 60px) 8px;
-  overflow: auto;
+  padding: 10px;
+  grid-template-rows: minmax(0, 1fr);
 }
-.moon-picker > p {
-  color: #d2e0ee;
-  line-height: 1.5;
-}
-.moon-world-grid {
-  display: grid;
+.moon-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
-.earth-moon-explorer .moon-world {
+.moon-world {
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   justify-items: center;
-  gap: 9px;
-  min-height: 175px;
-  padding: 18px 10px;
-  border-color: #526980;
-  background: #14253d;
+  gap: 4px;
+  container-type: size;
 }
 .moon-world img {
-  width: 90px;
-  height: 70px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  min-height: 0;
+  max-width: 140px;
   image-rendering: pixelated;
 }
 .moon-world strong {
-  font-size: 22px;
+  font-size: clamp(18px, 14cqh, 32px);
 }
-.moon-world > span {
-  font-size: 13px;
-  color: #c3d7e8;
+.moon-world span {
+  font-size: clamp(13px, 8cqh, 17px);
+  color: var(--space-muted);
 }
-.moon-picker-note {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  font-size: 13px;
+.moon-pages {
+  grid-template-columns: clamp(64px, 8cqw, 94px) minmax(0, 1fr) clamp(64px, 8cqw, 94px);
+  grid-template-rows: minmax(0, 1fr) auto;
 }
-.moon-picker-note span:last-child {
-  margin-left: auto;
-  text-align: right;
+.moon-pages .moon-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.moon-system-targets {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.moon-pages .page-counter {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: clamp(16px, 3cqh, 21px);
+  padding-block: 2px;
+}
+.moon-pages > button {
+  font-size: 48px;
+  color: var(--space-ink);
+  background: var(--space-accent);
+}
+.moon-pages > button:last-of-type {
+  background: #94dbff;
 }
 .moon-catalogue {
+  width: min(97cqw, 1080px);
+  height: min(96cqh, 560px);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--space-panel);
+  padding: clamp(8px, 2cqh, 18px);
+  border-radius: 18px;
+}
+.moon-catalogue header {
   display: grid;
-  gap: 12px;
-}
-.moon-catalogue-heading h2 {
-  font-size: 23px;
-}
-.moon-catalogue-heading > span {
-  display: block;
-  margin-top: 4px;
-  font-size: 13px;
-  color: #b4e8d2;
-}
-.moon-list,
-.moon-page-controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr auto;
   gap: 8px;
 }
-.moon-page-controls[hidden] {
-  display: none;
+.moon-catalogue header button:last-child {
+  padding-inline: 14px;
 }
-.earth-moon-explorer .moon-choice,
-.moon-page-controls button {
-  padding: 10px 6px;
-  font-size: 14px;
+.moon-catalogue .moon-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.moon-catalogue .moon-grid button {
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-.moon-choice[aria-pressed='true'] {
-  border-color: #b4e8d2;
+.moon-catalogue [aria-pressed='true'] {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.moon-page-label .page-counter {
-  font-size: 14px;
-  padding-inline: 10px;
+.moon-dialog .solar-orbit-card {
+  line-height: 1.22;
+  gap: 8px;
 }
-.moon-page-label,
-.earth-moon-fact-card .moon-surface-note {
-  font-size: 12px;
-  line-height: 1.5;
-  color: #b4e8d2;
+.moon-dialog .solar-orbit-card small {
+  color: var(--space-muted);
+}
+.earth-moon-explorer [data-action='moons'] {
+  background: #d9c4ff;
+  color: var(--space-ink);
+}
+.earth-moon-explorer .solar-orbit-main:has([data-action='camera'][hidden]) button {
+  grid-column: 1/-1;
+}
+.earth-moon-world-label {
+  position: absolute;
+  font:
+    bold 13px/20px Arial,
+    sans-serif;
+  white-space: nowrap;
+  background: #091425df;
+  border-radius: 10px;
+  text-align: center;
+  pointer-events: none;
 }
 .moon-picture-fallback {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 8%;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.solar-orbit-view:has(.moon-picture-fallback) {
+  container-type: size;
+}
+.moon-picture-fallback.is-overview {
+  inset: 0;
+  background-size: auto 28%;
+}
+.moon-picture-fallback svg {
+  width: 100%;
+  height: 100%;
+}
+.moon-picture-fallback.is-moon {
   display: grid;
   place-items: center;
-  width: clamp(120px, 25vw, 250px);
-  aspect-ratio: 1;
-  border: 2px solid #f5f1e4;
+  inset: 0;
+  margin: auto;
+  width: 78cqmin;
+  height: 78cqmin;
   border-radius: 50%;
-  box-shadow: inset -35px -20px 40px rgb(0 0 0 / 65%);
-  color: #fff;
-  text-shadow: 0 2px 4px #091425;
-  font-size: 22px;
-}
-.earth-moon-panel h2 {
-  font-size: 28px;
-  letter-spacing: -0.7px;
-}
-.earth-moon-targets {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.earth-moon-targets button {
-  padding: 8px 4px;
-  font-size: 15px;
-}
-.earth-moon-targets [aria-pressed='true'] {
-  border-color: #b4e8d2;
-  background: #b4e8d2;
+  background: radial-gradient(circle at 35% 35%, #fffdf7, #bdb7ae 56%, #585969 85%);
   color: #10273b;
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-weight: bold;
 }
-.earth-moon-fact-card {
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid #344960;
-  border-radius: 16px;
-  background: #1c314b;
-}
-.earth-moon-fact-card h3 {
-  font-size: 23px;
-}
-.earth-moon-fact-card p {
-  font-size: 16px;
-  line-height: 1.5;
-  color: #d2e0ee;
-}
-.earth-moon-did-you-know {
-  padding-top: 12px;
-  border-top: 1px solid #526980;
-}
-.earth-moon-did-you-know .earth-moon-eyebrow {
-  margin-bottom: 6px;
-  color: #b4e8d2;
-}
-.earth-moon-explorer .earth-moon-read {
-  background: #14253d;
-}
-.earth-moon-motion-controls {
-  display: grid;
-  gap: 8px;
-}
-.earth-moon-turn-controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.earth-moon-scale-note {
-  padding-top: 12px;
-  border-top: 1px solid #344960;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #d2e0ee;
-}
-.earth-moon-credits {
-  font-size: 11px;
-  line-height: 1.6;
-  color: #a3c2db;
-}
-.earth-moon-picture-worlds {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 60px;
-  height: 100%;
-  padding: 80px 20px 140px;
-}
-.earth-moon-picture {
-  flex-shrink: 0;
-  width: clamp(100px, 25vw, 260px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background-size: auto 100%;
-  box-shadow: inset -28px -12px 30px rgb(0 0 0 / 70%);
-}
-.earth-moon-picture-earth {
-  background-image: url('/assets/games/earth-moon-explorer/earth-color.jpg');
-}
-.earth-moon-picture-moon {
-  width: clamp(45px, 7vw, 80px);
-  background-image: url('/assets/games/earth-moon-explorer/moon-color.jpg');
-}
-.earth-moon-picture-close {
-  width: clamp(100px, 25vw, 260px);
-}
-@media (max-width: 900px) {
-  .moon-world-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .earth-moon-layout {
-    flex: none;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .earth-moon-stage {
-    height: 500px;
-    min-height: 400px;
-  }
-  .earth-moon-panel {
-    border-top: 1px solid #344960;
-    border-left: 0;
-    overflow: visible;
+@container (height >= 456px) and (aspect-ratio > 1) {
+  .earth-moon-explorer .solar-orbit-main :is([data-action='worlds'], [data-action='moons']) {
+    grid-column: span 2;
   }
 }
-@media (max-width: 450px) {
-  .moon-world-grid {
+@container (height < 460px) {
+  .moon-picker {
+    padding: 6px 8px 9px;
+  }
+  .moon-world {
+    gap: 1px;
+  }
+  .moon-world strong {
+    font-size: 17px;
+  }
+  .moon-dialog .solar-orbit-card {
+    font-size: 15px;
+    padding: 10px;
+  }
+}
+@container (width < 680px) {
+  .moon-world span {
+    font-size: 12px;
+  }
+  .moon-world strong {
+    font-size: 16px;
+  }
+  .moon-catalogue .moon-grid button {
+    font-size: 15px;
+  }
+}
+@container (aspect-ratio <= 1) {
+  .moon-pages {
+    grid-template-columns: 64px minmax(0, 1fr) 64px;
+    grid-template-rows: minmax(0, 1fr) 64px;
+  }
+  .moon-pages > button {
+    grid-row: 2;
+  }
+  .moon-pages > button:last-of-type {
+    grid-column: 3;
+  }
+  .moon-pages .page-counter {
+    align-self: center;
+    padding-inline: 8px;
+  }
+  .moon-pages .moon-grid {
+    grid-column: 1/-1;
+    grid-row: 1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
   }
-  .earth-moon-view-heading {
-    top: 18px;
-    left: 18px;
+  .moon-catalogue {
+    height: min(96cqh, 780px);
   }
-  .earth-moon-tools {
-    gap: 6px;
+  .moon-catalogue .moon-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
   }
-  .earth-moon-tools button {
-    padding: 8px;
-    font-size: 14px;
+}
+@container (width < 540px) {
+  .earth-moon-explorer .space-header nav {
+    gap: 4px;
   }
-  .earth-moon-stage-footer {
-    left: 10px;
-    right: 10px;
+  .earth-moon-explorer .space-header {
+    gap: 4px;
+  }
+  .moon-catalogue header button:last-child {
+    padding: 4px;
+  }
+  .earth-moon-explorer .solar-orbit-caption {
+    font-size: 12px;
   }
 }

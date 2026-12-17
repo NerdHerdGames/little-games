@@ -1,3 +1,4 @@
+import { orbitExplorer } from '../../ui/OrbitExplorer';
 import { pageCounter } from '../../ui/PageCounter';
 import { PLANET_SPRITES } from '../../data/planetSprites';
 import { DWARF_PLANETS, WORLDS, MAIN_TARGETS, worldFacts, type ViewTarget } from './rules';
@@ -31,37 +32,10 @@ function worldButton(target: ViewTarget, selected: ViewTarget): string {
   return `<button type="button" data-action="view:${target}" aria-pressed="${target === selected}">${image}<span>${target === 'system' ? 'All together' : worldName(target)}</span></button>`;
 }
 
-export const explorerLayout = `
-  <div class="solar-orbit-layout">
-    <div class="solar-orbit-stage">
-      <div class="solar-orbit-caption">
-        <h2 data-view-title aria-live="polite">Our solar system</h2>
-        <span data-load-status role="status">Loading…</span>
-      </div>
-      <div data-view class="solar-orbit-view"></div>
-    </div>
-    <aside class="solar-orbit-panel" aria-label="Explore the worlds">
-      <div class="solar-orbit-main">
-        ${button('worlds', 'Planets')}
-        ${button('dwarfs', 'Dwarf Planets')}
-        ${button('facts', 'Facts &amp; voice')}
-        ${button('camera', 'View controls')}
-        ${button('play', 'Pause')}
-        ${button('step', 'Step ›')}
-      </div>
-      <div class="solar-orbit-camera" hidden>
-        ${button('zoom:out', '− Zoom out')}
-        ${button('turn:up', '↑ Look up')}
-        ${button('zoom:in', '+ Zoom in')}
-        ${button('turn:left', '← Left')}
-        ${button('reset', 'Reset view')}
-        ${button('turn:right', 'Right →')}
-        ${button('back', '‹ Back')}
-        ${button('turn:down', '↓ Look down')}
-        ${button('orbit', 'Hide orbits')}
-      </div>
-    </aside>
-  </div>`;
+export const explorerLayout = orbitExplorer(
+  'Our solar system',
+  button('worlds', 'Planets') + button('dwarfs', 'Dwarf Planets'),
+);
 
 export function panelContent(
   panel: Panel,

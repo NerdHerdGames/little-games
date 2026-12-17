@@ -1,5 +1,4 @@
-import { pageCounter } from '../../ui/PageCounter';
-import Phaser from 'phaser';
+﻿import Phaser from 'phaser';
 import { speak, stopSpeaking } from '../../accessibility/Speech';
 import { goToScene } from '../../core/SceneTransitions';
 import { actions, preferences } from '../../core/services';
@@ -10,6 +9,8 @@ import {
   advanceExplorer,
   changeView,
   createExplorer,
+  displayMoonRadius,
+  displayOrbit,
   moveView,
   selectedMoon,
   stepMoons,
@@ -17,31 +18,37 @@ import {
   type ViewTarget,
 } from './rules';
 import {
-  CATALOGUE_DATE,
   getSystem,
   isSystemId,
   MOON_SYSTEMS,
   moonFact,
-  moonPage,
   MOONS_PER_PAGE,
   systemFact,
   type MoonSystem,
 } from './systems';
 import { spaceHeader, syncSpaceHeader } from '../../ui/SpaceHeader';
-import './style.css';
 
-const escapeHtml = (text: string): string =>
-  text.replace(
-    /[&<>"']/g,
-    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
-  );
-const button = (action: string, label: string, className = ''): string =>
-  `<button type="button" data-action="${action}" class="${className}">${escapeHtml(label)}</button>`;
+import { orbitExplorer } from '../../ui/OrbitExplorer';
+import {
+  button,
+  escapeHtml,
+  needsWorldPages,
+  panelContent,
+  worldPicker,
+  WORLD_PAGE_SIZE,
+  type Panel,
+} from './layout';
+import './style.css';
 
 export class MoonExplorerScene extends Phaser.Scene {
   private state: ExplorerState = createExplorer();
   private system: MoonSystem = getSystem('earth');
   private mode: 'picker' | 'view' = 'picker';
+  private dialog!: ActionMenu;
+  private panel: Panel | undefined;
+  private camera = false;
+  private paged = false;
+  private worldPage = 0;
   private menu!: ActionMenu;
   private gestures: OrbitGestureAdapter | undefined;
   private view: MoonSystemView | undefined;
@@ -60,10 +67,35 @@ export class MoonExplorerScene extends Phaser.Scene {
 
   create(): void {
     this.leaving = false;
-    this.menu = new ActionMenu(actions, 'space-lab earth-moon-explorer', 'Moon Explorer');
+    this.menu = new ActionMenu(
+      actions,
+      'space-lab solar-orbit-explorer earth-moon-explorer',
+      'Moon Explorer',
+    );
+    this.dialog = new ActionMenu(
+      actions,
+      'space-lab solar-orbit-dialog moon-dialog',
+      'Moon Explorer',
+    );
+    this.dialog.root.hidden = true;
+    this.dialog.root.setAttribute('role', 'dialog');
+    this.dialog.root.setAttribute('aria-modal', 'true');
+    this.worldPage = 0;
+    this.panel = undefined;
+    this.mode = 'picker';
     this.showPicker();
+    const resize = new ResizeObserver(() => {
+      if (this.mode === 'picker' && this.paged !== this.needsPages()) {
+        const focus =
+          this.menu.root.querySelector<HTMLButtonElement>('button:focus')?.dataset.action;
+        this.renderPicker(focus);
+      }
+    });
+    resize.observe(this.menu.root);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.closeView();
+      resize.disconnect();
+      this.dialog.destroy();
       this.menu.destroy();
       stopSpeaking();
     });
@@ -71,14 +103,16 @@ export class MoonExplorerScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (this.leaving || document.hidden) return;
-    const activation = this.menu.readActivation();
+    const activation = (this.panel ? this.dialog : this.menu).readActivation();
     if (activation) this.activate(activation);
     if (actions.wasPressed('cancel')) {
-      if (this.mode === 'view') this.showPicker();
+      if (this.panel) this.closePanel();
+      else if (this.camera) this.toggleCamera(false);
+      else if (this.mode === 'view') this.showPicker();
       else this.leave();
     }
     if (this.mode !== 'view') return;
-    if (actions.wasPressed('pause')) this.activate('play');
+    if (!this.panel && !this.fallback && actions.wasPressed('pause')) this.activate('play');
     const gesture = actions.consumeViewGesture();
     if (gesture) {
       this.state = moveView(this.state, gesture);
@@ -96,23 +130,53 @@ export class MoonExplorerScene extends Phaser.Scene {
     if (next !== this.state) this.dirty = true;
     this.state = next;
     if (this.dirty || this.view?.needsRender) {
-      if (this.fallback) this.paintFallback();
-      else this.view?.render(this.state);
+      this.view?.render(this.state);
       this.dirty = false;
     }
   }
 
-  private header(): string {
-    return spaceHeader('Moon Explorer', this.mode === 'view' ? button('worlds', 'Worlds') : '');
+  private needsPages() {
+    return needsWorldPages(this.menu.root.clientWidth, this.menu.root.clientHeight);
   }
 
-  private showPicker(): void {
-    this.closeView();
-    this.mode = 'picker';
-    this.menu.setContent(
-      `${this.header()}<div class="moon-picker"><div class="moon-world-grid">${MOON_SYSTEMS.map((system) => `<button type="button" data-action="world:${system.id}" class="moon-world"><img src="${import.meta.env.BASE_URL}${system.spritePath}" alt=""/><strong>${escapeHtml(system.name)}</strong><span>${system.moons.length} ${system.moons.length === 1 ? 'moon' : 'moons'} · ${system.dwarf ? 'Dwarf planet' : 'Planet'}</span></button>`).join('')}</div><p class="moon-picker-note"><span>Mercury, Venus, and Ceres have no known moons.</span><span>Moon catalogue checked ${CATALOGUE_DATE}. New discoveries can change the counts.</span></p></div>`,
-    );
+  private focus(action: string) {
+    const root = this.panel ? this.dialog.root : this.menu.root;
+    root
+      .querySelector<HTMLButtonElement>(`[data-action="${action}"]`)
+      ?.focus({ preventScroll: true });
+  }
+
+  private setScreen(content: string) {
+    this.menu.setContent(spaceHeader('Moon Explorer', button('info', 'Info')) + content);
+    const header = this.menu.root.querySelector('header')!;
+    const games = header.querySelector('button[data-action="library"]')!;
+    games.textContent = '‹ Games';
+    header.prepend(games);
+    this.menu.refreshButtons();
+  }
+
+  private renderPicker(focus?: string) {
+    this.paged = this.needsPages();
+    if (focus?.startsWith('world:')) {
+      const index = MOON_SYSTEMS.findIndex((s) => 'world:' + s.id === focus);
+      this.worldPage = Math.floor(index / WORLD_PAGE_SIZE);
+    }
+    this.setScreen(worldPicker(this.worldPage, this.paged));
     this.refreshUi();
+    if (focus)
+      this.focus(
+        !this.paged && focus.startsWith('worlds:')
+          ? 'world:' + MOON_SYSTEMS[this.worldPage * WORLD_PAGE_SIZE]!.id
+          : focus,
+      );
+  }
+
+  private showPicker() {
+    const returning = this.mode === 'view';
+    this.closeView();
+    this.camera = false;
+    this.mode = 'picker';
+    this.renderPicker(returning ? 'world:' + this.system.id : undefined);
   }
 
   private openSystem(system: MoonSystem): void {
@@ -125,13 +189,17 @@ export class MoonExplorerScene extends Phaser.Scene {
     this.fallback = false;
     this.frameSeconds = 0;
     this.dirty = true;
-    this.menu.setContent(
-      `${this.header()}<div class="earth-moon-layout"><div class="earth-moon-stage"><div data-view class="earth-moon-view"></div><div class="earth-moon-view-heading"><span class="earth-moon-eyebrow" data-system-count></span><strong data-view-title></strong></div><p data-load-status class="earth-moon-load-status" role="status">Getting ${escapeHtml(system.name)} and its moons ready…</p><div class="earth-moon-stage-footer"><p data-view-help>Drag to turn · Pinch to zoom</p><div class="earth-moon-tools">${button('zoom:out', '− Zoom out')}${button('zoom:in', '+ Zoom in')}${button('reset', 'Reset view')}</div></div></div><aside class="earth-moon-panel" aria-label="Explore ${escapeHtml(system.name)} and its moons"><div class="earth-moon-targets moon-system-targets">${button('view:system', 'All together')}${button('view:planet', system.name)}</div><div class="earth-moon-fact-card" aria-live="polite"><h3 data-fact-title></h3><p data-fact-detail></p><p class="moon-surface-note" data-surface-note></p>${button('read', 'Read to me', 'earth-moon-read')}</div><section class="moon-catalogue" aria-label="All moons"><div class="moon-catalogue-heading"><h2>Meet the moons</h2><span data-catalogue-count></span></div><div data-moon-list class="moon-list"></div><div class="moon-page-controls">${button('moons:previous', '← Previous')}${button('moons:next', 'More moons →')}</div><p class="moon-page-label"><span data-moon-page></span> &middot; Every moon is shown in the overview</p></section><div class="earth-moon-motion-controls">${button('play', 'Pause motion')}${button('step', 'Move moons one step →')}${button('orbit', 'Hide orbit paths')}</div><span class="earth-moon-eyebrow">TURN YOUR VIEW</span><div class="earth-moon-turn-controls">${button('turn:left', '↶ Turn left')}${button('turn:right', '↷ Turn right')}${button('turn:up', '↑ Look up')}${button('turn:down', '↓ Look down')}</div><p class="earth-moon-scale-note">All ${system.moons.length} moons in this catalogue are loaded. Sizes are enlarged and orbits rearranged to help you see them. This is a space illustration, not a scale model.</p><p class="earth-moon-credits">Moon names: NASA / JPL. Catalogue: ${CATALOGUE_DATE}.<br/>Worlds by NASA VTAD and Earth Observatory. Mars courtesy NASA/JPL-Caltech. Moon imagery by NASA.</p></aside></div>`,
+    this.setScreen(
+      orbitExplorer(
+        escapeHtml(system.name),
+        button('worlds', 'Worlds') + button('moons', `Moons (${system.moons.length})`),
+      ),
     );
+    this.focus('moons');
     this.host = this.menu.root.querySelector<HTMLElement>('[data-view]') ?? undefined;
     if (!this.host) throw new Error('Moon view container is missing.');
     this.gestures = new OrbitGestureAdapter(this.host, actions);
-    this.refreshMoonList();
+
     this.refreshUi();
     void this.loadView(this.generation);
   }
@@ -148,7 +216,10 @@ export class MoonExplorerScene extends Phaser.Scene {
       if (generation !== this.generation || this.leaving || this.fallback) return;
       this.ready = true;
       const status = this.menu.root.querySelector<HTMLElement>('[data-load-status]');
-      if (status) status.hidden = true;
+      if (status) {
+        status.setAttribute('data-help', '');
+        this.refreshUi();
+      }
       this.dirty = true;
     } catch {
       if (generation === this.generation && !this.leaving) this.showFallback();
@@ -156,6 +227,20 @@ export class MoonExplorerScene extends Phaser.Scene {
   }
 
   private activate(action: string): void {
+    if (action === 'close') return this.closePanel();
+    if (action === 'moons' || action === 'facts' || action === 'info') {
+      this.panel = action;
+      this.menu.root.inert = true;
+      this.dialog.root.hidden = false;
+      this.renderPanel();
+      return;
+    }
+    if (action === 'worlds:previous' || action === 'worlds:next') {
+      const count = Math.ceil(MOON_SYSTEMS.length / WORLD_PAGE_SIZE);
+      this.worldPage = (this.worldPage + count + (action === 'worlds:next' ? 1 : -1)) % count;
+      return this.renderPicker(action);
+    }
+    if (action === 'camera' || action === 'back') return this.toggleCamera(action === 'camera');
     if (action === 'library') return this.leave();
     if (action === 'worlds') return this.showPicker();
     if (action === 'mute') {
@@ -180,8 +265,9 @@ export class MoonExplorerScene extends Phaser.Scene {
       } else if (action === 'moons:previous' || action === 'moons:next') {
         const pages = Math.ceil(this.system.moons.length / MOONS_PER_PAGE);
         this.page = (this.page + (action === 'moons:next' ? 1 : -1) + pages) % pages;
-        this.refreshMoonList();
+        return this.renderPanel(action);
       } else if (action.startsWith('view:')) {
+        this.closePanel();
         this.state = changeView(this.state, action.slice(5) as ViewTarget, this.system);
         const moon = selectedMoon(this.system, this.state);
         speak(moon?.name ?? this.system.name, preferences.current.muted);
@@ -197,22 +283,55 @@ export class MoonExplorerScene extends Phaser.Scene {
     this.refreshUi();
   }
 
-  private refreshMoonList(): void {
-    const list = this.menu.root.querySelector<HTMLElement>('[data-moon-list]');
-    if (list)
-      list.innerHTML = moonPage(this.system, this.page)
-        .map((moon) => button(`view:moon:${moon.id}`, moon.name, 'moon-choice'))
-        .join('');
-    this.setText('[data-catalogue-count]', `${this.system.moons.length} moons`);
-    const counter = this.menu.root.querySelector('[data-moon-page]');
-    if (counter)
-      counter.innerHTML = pageCounter(
-        this.page,
-        Math.ceil(this.system.moons.length / MOONS_PER_PAGE),
-      );
-    const paging = this.menu.root.querySelector<HTMLElement>('.moon-page-controls');
-    if (paging) paging.hidden = this.system.moons.length <= MOONS_PER_PAGE;
+  private toggleCamera(open: boolean) {
+    this.camera = open;
+    this.menu.root.querySelector<HTMLElement>('.solar-orbit-main')!.hidden = open;
+    this.menu.root.querySelector<HTMLElement>('.solar-orbit-camera')!.hidden = !open;
     this.menu.refreshButtons();
+    this.focus(open ? 'back' : 'camera');
+  }
+
+  private renderPanel(focus?: string) {
+    if (!this.panel) return;
+    this.dialog.root.setAttribute(
+      'aria-label',
+      this.panel === 'moons'
+        ? this.system.name + ' moons'
+        : this.panel === 'info'
+          ? 'Moon Explorer information'
+          : 'Facts and voice',
+    );
+    this.dialog.setContent(
+      panelContent(
+        this.panel,
+        this.system,
+        selectedMoon(this.system, this.state),
+        this.page,
+        this.fallback,
+        preferences.current.muted,
+      ),
+    );
+    const read = this.dialog.root.querySelector<HTMLButtonElement>('[data-action="read"]');
+    if (read) read.disabled = preferences.current.muted;
+    const selected = 'view:' + this.state.target;
+    for (const choice of this.dialog.root.querySelectorAll<HTMLButtonElement>(
+      '[data-action^="view:"]',
+    ))
+      choice.setAttribute('aria-pressed', String(choice.dataset.action === selected));
+    this.dialog.refreshButtons();
+    this.focus(
+      focus ?? (this.dialog.root.querySelector('[aria-pressed="true"]') ? selected : 'close'),
+    );
+  }
+
+  private closePanel() {
+    const previous = this.panel;
+    this.panel = undefined;
+    this.dialog.root.hidden = true;
+    this.dialog.setContent('');
+    this.menu.root.inert = false;
+    stopSpeaking();
+    if (previous) this.focus(previous);
   }
 
   private refreshUi(): void {
@@ -221,46 +340,18 @@ export class MoonExplorerScene extends Phaser.Scene {
     const moon = selectedMoon(this.system, this.state);
     const title =
       moon?.name ??
-      (this.state.target === 'system' ? `${this.system.name} and its moons` : this.system.name);
-    this.setText(
-      '[data-system-count]',
-      `${this.system.name.toUpperCase()} / ${this.system.moons.length} ${this.system.moons.length === 1 ? 'MOON' : 'MOONS'}`,
-    );
+      (this.state.target === 'system'
+        ? `${this.system.name} and its ${this.system.moons.length === 1 ? 'moon' : 'moons'}`
+        : this.system.name);
     this.setText('[data-view-title]', title);
-    this.setText('[data-fact-title]', moon ? `Meet ${moon.name}` : title);
+    this.setText('[data-action="play"]', this.state.playing ? 'Pause' : 'Resume');
+    this.setText('[data-action="orbit"]', this.state.showOrbit ? 'Hide orbits' : 'Show orbits');
     this.setText(
-      '[data-fact-detail]',
-      moon ? moonFact(this.system, moon) : systemFact(this.system),
-    );
-    const nasa = this.system.id === 'earth';
-    this.setText(
-      '[data-surface-note]',
-      this.fallback
-        ? 'Illustrated picture view.'
-        : nasa
-          ? 'Surface imagery from NASA.'
-          : moon
-            ? 'Illustrated moon surface.'
-            : 'NASA model with illustrative details.',
-    );
-    this.setText('[data-action="play"]', this.state.playing ? 'Pause motion' : 'Resume motion');
-    this.setText(
-      '[data-action="orbit"]',
-      this.state.showOrbit ? 'Hide orbit paths' : 'Show orbit paths',
-    );
-    this.setText(
-      '[data-view-help]',
+      '[data-help]',
       preferences.current.reducedMotion
-        ? 'Still view · Drag to turn or move moons one step'
+        ? 'Still view · Step to move'
         : 'Drag to turn · Pinch to zoom',
     );
-    for (const choice of this.menu.root.querySelectorAll<HTMLButtonElement>(
-      '[data-action^="view:"]',
-    ))
-      choice.setAttribute(
-        'aria-pressed',
-        String(choice.dataset.action === `view:${this.state.target}`),
-      );
     if (this.fallback) this.paintFallback();
   }
 
@@ -270,12 +361,16 @@ export class MoonExplorerScene extends Phaser.Scene {
     this.ready = true;
     this.view?.dispose();
     this.view = undefined;
-    this.setText(
-      '[data-load-status]',
-      'Picture view — 3D could not start. You can still choose and learn about every moon.',
-    );
-    const status = this.menu.root.querySelector<HTMLElement>('[data-load-status]');
-    if (status) status.hidden = false;
+    this.gestures?.destroy();
+    this.gestures = undefined;
+    actions.clearViewGestures();
+    if (this.camera) this.toggleCamera(false);
+    for (const id of ['camera', 'play', 'step'])
+      this.menu.root.querySelector<HTMLElement>(`[data-action="${id}"]`)!.hidden = true;
+    this.menu.root.querySelector('[data-load-status]')?.removeAttribute('data-help');
+    this.setText('[data-load-status]', 'Picture view');
+    this.menu.refreshButtons();
+    if (this.panel === 'facts') this.renderPanel();
     this.host.innerHTML = '<div class="moon-picture-fallback" data-picture role="img"></div>';
     this.refreshUi();
     this.dirty = true;
@@ -283,14 +378,28 @@ export class MoonExplorerScene extends Phaser.Scene {
 
   private paintFallback(): void {
     const picture = this.host?.querySelector<HTMLElement>('[data-picture]');
-    if (!picture) return;
+    if (!picture || picture.dataset.target === this.state.target) return;
+    picture.dataset.target = this.state.target;
     const moon = selectedMoon(this.system, this.state);
-    picture.style.backgroundColor = moon
-      ? '#bdb7ae'
-      : `#${this.system.color.toString(16).padStart(6, '0')}`;
-    picture.style.transform = `translate(-50%, -50%) scale(${this.state.zoom})`;
-    picture.textContent = moon?.name ?? this.system.name;
-    picture.setAttribute('aria-label', `${moon?.name ?? this.system.name}, illustrative picture`);
+    const overview = this.state.target === 'system';
+    picture.classList.toggle('is-moon', Boolean(moon));
+    picture.classList.toggle('is-overview', overview);
+    picture.style.backgroundImage = moon
+      ? ''
+      : `url("${import.meta.env.BASE_URL}${this.system.spritePath}")`;
+    picture.textContent = moon?.name ?? '';
+    if (overview) {
+      const dots = this.system.moons.map((entry, index) => {
+        const { radius, phase } = displayOrbit(this.system, index);
+        const r = displayMoonRadius(this.system, entry);
+        return `<circle cx="${radius * Math.cos(phase)}" cy="${radius * Math.sin(phase)}" r="${r}"/>`;
+      });
+      picture.innerHTML = `<svg aria-hidden="true" viewBox="-8 -8 16 16" fill="#ddd6cb">${dots.join('')}</svg>`;
+    }
+    picture.setAttribute(
+      'aria-label',
+      `${moon?.name ?? this.system.name}${overview ? ' and its moons' : ''}, illustrative picture`,
+    );
   }
 
   private setText(selector: string, text: string): void {

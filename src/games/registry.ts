@@ -235,6 +235,10 @@ export const GAMES: readonly GameDefinition[] = [
     title: 'Dwarf Planet Explorer',
     description: 'Explore five little worlds and earn planet badges.',
     sceneKey: 'MainMenu',
+    icon: {
+      key: 'dwarf-planet-explorer-icon',
+      path: 'assets/pixel-planets/individual/pluto.png',
+    },
     touchControls: 'full',
     accentColor: 0x8cc8e8,
     symbol: '●',
@@ -245,6 +249,10 @@ export const GAMES: readonly GameDefinition[] = [
     title: 'Solar System Telescope',
     description: 'Discover the Sun, eight planets, and five little worlds.',
     sceneKey: 'SolarSystemExplorer',
+    icon: {
+      key: 'solar-system-telescope-icon',
+      path: 'assets/games/solar-system-telescope/icon.svg',
+    },
     touchControls: 'full',
     accentColor: 0x557bdc,
     symbol: '☀',

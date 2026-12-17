@@ -1,5 +1,6 @@
+import { placeLabels, type LabelAnchor, width as labelWidth } from '../../ui/orbitLabelPlacement';
 import { createPlanetModel, planetAssets, surfaceUrl } from '../../core/PlanetModel';
-import { modelRotation } from '../../core/planetShapes';
+import { modelExtent, modelRotation } from '../../core/planetShapes';
 import {
   AmbientLight,
   BufferGeometry,
@@ -50,7 +51,7 @@ export class MoonSystemView {
   private readonly projected = new Vector3();
   private readonly transform = new Object3D();
   private readonly resources: (BufferGeometry | Material | Texture)[] = [];
-  private readonly labels: { element: HTMLElement; index: number }[] = [];
+  private readonly labels: (LabelAnchor & { element: HTMLElement; index: number })[] = [];
   private readonly observer: ResizeObserver;
   private readonly listeners = new AbortController();
   private disposed = false;
@@ -234,9 +235,7 @@ export class MoonSystemView {
       }
       this.target.copy(this.detail.position);
     } else this.target.set(0, 0, 0);
-    // Keep the close-up above the gesture hint and toolbar on shorter tablets.
-    const framing = state.target === 'planet' ? this.height / Math.max(1, this.height - 150) : 1;
-    const distance = viewDistance(this.system, state) * Math.max(framing, 1 / this.camera.aspect);
+    const distance = viewDistance(this.system, state) * Math.max(1, 1 / this.camera.aspect);
     this.camera.position.set(
       this.target.x + distance * Math.sin(state.yaw) * Math.cos(state.pitch),
       this.target.y + distance * Math.sin(state.pitch),
@@ -245,22 +244,28 @@ export class MoonSystemView {
     this.camera.lookAt(this.target);
     this.key.position.set(-0.6, 0.48, 1).applyQuaternion(this.camera.quaternion);
     this.renderer.render(this.scene, this.camera);
-    for (const label of this.labels) {
-      if (label.index < 0) this.projected.set(0, -1.2, 0);
-      else {
-        this.setMoonPosition(this.projected, label.index, state.orbitTime);
-        this.projected.y -= this.moonRadii[label.index]! + 0.12;
+    if (systemView) {
+      for (const label of this.labels) {
+        if (label.index < 0) this.projected.set(0, 0, 0);
+        else this.setMoonPosition(this.projected, label.index, state.orbitTime);
+        const depth = this.projected.applyMatrix4(this.camera.matrixWorldInverse).z;
+        this.projected.applyMatrix4(this.camera.projectionMatrix);
+        label.x = ((this.projected.x + 1) * this.width) / 2;
+        label.y = ((1 - this.projected.y) * this.height) / 2;
+        label.radius =
+          ((label.index < 0 ? modelExtent(this.system.id) : this.moonRadii[label.index]!) *
+            this.height *
+            this.camera.projectionMatrix.elements[5]) /
+          (-2 * depth);
       }
-      this.projected.project(this.camera);
-      const visible =
-        label.index < 0 ? systemView : systemView || moon === this.system.moons[label.index];
-      label.element.hidden =
-        !visible ||
-        Math.abs(this.projected.x) > 1 ||
-        Math.abs(this.projected.y) > 1 ||
-        Math.abs(this.projected.z) > 1;
-      label.element.style.left = `${((this.projected.x + 1) / 2) * this.width}px`;
-      label.element.style.top = `${((1 - this.projected.y) / 2) * this.height}px`;
+      placeLabels(this.labels, this.width, this.height);
+    }
+    for (const label of this.labels) {
+      label.element.hidden = !systemView || label.top === undefined;
+      if (!label.element.hidden) {
+        label.element.style.left = `${label.x - labelWidth / 2}px`;
+        label.element.style.top = `${label.top}px`;
+      }
     }
   }
 
@@ -291,7 +296,9 @@ export class MoonSystemView {
     const element = document.createElement('span');
     element.className = 'earth-moon-world-label';
     element.textContent = text;
-    this.labels.push({ element, index });
+    element.hidden = true;
+    element.style.width = labelWidth + 'px';
+    this.labels.push({ element, index, x: 0, y: 0, radius: 0, top: undefined });
     this.host.append(element);
   }
   private loadTexture(url: string): Promise<Texture> {
