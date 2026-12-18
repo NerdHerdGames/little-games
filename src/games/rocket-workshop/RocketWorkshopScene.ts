@@ -1,3 +1,4 @@
+import { pageCounter } from '../../ui/PageCounter';
 import Phaser from 'phaser';
 import { speak, stopSpeaking } from '../../accessibility/Speech';
 import { playPlacementTone } from '../../accessibility/FeedbackTone';
@@ -22,6 +23,7 @@ import {
 import { spaceHeader, syncSpaceHeader } from '../../ui/SpaceHeader';
 import './style.css';
 
+const pageSize = 6;
 type WorkshopStep = 'build' | 'destination' | 'flight' | 'arrived';
 
 const button = (id: string, label: string, className = '', ariaLabel = label): string =>
@@ -53,7 +55,8 @@ export class RocketWorkshopScene extends Phaser.Scene {
   private meter: HTMLProgressElement | null = null;
   private flightStatus: HTMLElement | null = null;
   private flightPercent: HTMLElement | null = null;
-  private speedText: HTMLElement | null = null;
+  private page = 0;
+  private details = false;
   private lastPercent = -1;
 
   constructor() {
@@ -61,6 +64,7 @@ export class RocketWorkshopScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.details = false;
     this.build = createRocket();
     this.step = 'build';
     this.flight = undefined;
@@ -80,7 +84,8 @@ export class RocketWorkshopScene extends Phaser.Scene {
     const activation = this.menu.readActivation();
     if (activation) this.activate(activation);
     if (actions.wasPressed('cancel')) {
-      if (this.step === 'destination') {
+      if (this.details) this.activate('details');
+      else if (this.step === 'destination') {
         this.step = 'build';
         this.render();
       } else if (this.step === 'flight') this.togglePause();
@@ -100,7 +105,7 @@ export class RocketWorkshopScene extends Phaser.Scene {
     }
     if (sample.phase === 'arrived') {
       this.step = 'arrived';
-      this.render();
+      this.render('build');
       playPlacementTone(preferences.current.muted);
       speak(
         `You made it to ${this.destination.name}! Your rocket is safely in orbit.`,
@@ -124,6 +129,17 @@ export class RocketWorkshopScene extends Phaser.Scene {
         this.paintFlight(sampleFlight(this.flight, this.elapsed));
       return;
     }
+    if (id === 'details' && this.step === 'build') {
+      this.details = !this.details;
+      this.render('details');
+      return;
+    }
+    if (this.step === 'destination' && (id === 'prev-page' || id === 'next-page')) {
+      const pages = Math.ceil(DESTINATIONS.length / pageSize);
+      this.page = (this.page + pages + (id === 'next-page' ? 1 : -1)) % pages;
+      this.render(id);
+      return;
+    }
     if (id === 'pause' && this.step === 'flight') return this.togglePause();
     if (id === 'build' && this.step !== 'flight') {
       this.step = 'build';
@@ -132,7 +148,8 @@ export class RocketWorkshopScene extends Phaser.Scene {
     }
     if (id === 'destination' && this.step !== 'flight') {
       this.step = 'destination';
-      this.render();
+      this.page = Math.floor(DESTINATIONS.indexOf(this.destination) / pageSize);
+      this.render('world:' + this.destination.id);
       return;
     }
     if (id === 'launch' && (this.step === 'destination' || this.step === 'arrived')) {
@@ -142,7 +159,7 @@ export class RocketWorkshopScene extends Phaser.Scene {
       this.phase = 'launch';
       this.step = 'flight';
       this.lastPercent = -1;
-      this.render();
+      this.render('pause');
       speak(`Lift off! Let's visit ${this.destination.name}.`, preferences.current.muted);
       return;
     }
@@ -164,23 +181,31 @@ export class RocketWorkshopScene extends Phaser.Scene {
     }
   }
 
-  private render(): void {
+  private render(focus?: string): void {
     const flying = this.step === 'flight' || this.step === 'arrived';
+    const title =
+      this.step === 'build'
+        ? '1 / 3 · Build a rocket'
+        : this.step === 'destination'
+          ? '2 / 3 · Pick a planet'
+          : '3 / 3 · Fly to space';
+    const details =
+      this.step === 'build' ? button('details', this.details ? 'Close' : 'Details') : '';
     this.menu.setContent(`
-      ${spaceHeader('Rocket Workshop')}
-      <ol class="rocket-steps" aria-label="Your trip">
-        <li class="${this.step === 'build' ? 'current' : ''}"><span>1</span> Build a rocket</li>
-        <li class="${this.step === 'destination' ? 'current' : ''}"><span>2</span> Pick a planet</li>
-        <li class="${flying ? 'current' : ''}"><span>3</span> Fly to space</li>
-      </ol>
-      <div class="rocket-workspace">
-        <div class="rocket-preview">
-          <div class="rocket-preview-label">${flying ? `MISSION / ${this.destination.name.toUpperCase()}` : 'YOUR ROCKET / READY TO CREATE'}</div>
-          <div data-stage>${stageArt(this.build, this.destination.id, flying)}</div>
-          <div class="rocket-preview-caption"><span class="rocket-eyebrow">${flying ? 'A LITTLE SPACE ADVENTURE' : 'BUILT BY YOU'}</span><strong>${flying ? this.destination.name : 'Make it your own.'}</strong><span>${flying ? 'A pretend trip. Every rocket arrives safely.' : 'Mix pieces. Try a flight. Build again.'}</span></div>
-        </div>
-        <div class="rocket-panel">${this.panelContent()}</div>
-      </div>`);
+${spaceHeader('Rocket Workshop', details, `<strong class="rocket-step">${title}</strong>`)}
+<main class="rocket-workspace rocket-${this.details ? 'details' : this.step}">
+<div class="rocket-preview" data-stage>${stageArt(this.build, this.destination.id, flying)}</div>
+<section class="rocket-panel">${this.panelContent()}</section>
+</main>`);
+    const header = this.menu.root.querySelector('header')!;
+    const games = header.querySelector('button[data-action="library"]')!;
+    games.textContent = '‹ Games';
+    header.prepend(games);
+    this.menu.refreshButtons();
+    if (focus)
+      this.menu.root
+        .querySelector<HTMLButtonElement>(`[data-action="${focus}"]`)
+        ?.focus({ preventScroll: true });
     this.updatePreferenceButtons();
     this.ship = this.menu.root.querySelector('[data-ship]');
     this.flame = this.menu.root.querySelector('[data-flame]');
@@ -190,52 +215,52 @@ export class RocketWorkshopScene extends Phaser.Scene {
     this.meter = this.menu.root.querySelector('[data-flight-meter]');
     this.flightStatus = this.menu.root.querySelector('[data-flight-status]');
     this.flightPercent = this.menu.root.querySelector('[data-flight-percent]');
-    this.speedText = this.menu.root.querySelector('[data-flight-speed]');
     if (this.step === 'destination') this.refreshDestination();
     if (this.flight && flying) this.paintFlight(sampleFlight(this.flight, this.elapsed));
   }
 
   private panelContent(): string {
+    if (this.details)
+      return `<div class="rocket-descriptions">${PART_SLOTS.map((slot) => {
+        const part = getPart(this.build, slot);
+        return `<div><strong>${part.name}</strong><p>${part.description}</p></div>`;
+      }).join('')}</div><div class="rocket-stats">${this.statsContent()}</div>`;
     if (this.step === 'build') {
-      return `<div class="rocket-panel-heading"><span class="rocket-eyebrow">01 / THE WORKSHOP</span><h2>Meet your next rocket.</h2><p>Tap the arrows to try different pieces.</p></div>
-        <div class="rocket-parts">${PART_SLOTS.map((slot, index) => {
-          const part = getPart(this.build, slot);
-          return `<div class="rocket-part-row">
-            <span class="rocket-part-number" aria-hidden="true">0${index + 1}</span>
-            ${button(`${slot}:previous`, '‹', 'rocket-cycle', `Previous ${slot} piece`)}
-            <div class="rocket-part-copy"><span class="rocket-eyebrow">${slot.toUpperCase()} <span data-piece-count="${slot}">${this.build[slot] + 1} / 3</span></span><strong data-part-name="${slot}">${part.name}</strong><span data-part-description="${slot}">${part.description}</span></div>
-            ${button(`${slot}:next`, '›', 'rocket-cycle', `Next ${slot} piece`)}
-          </div>`;
-        }).join('')}</div>
-        <div class="rocket-stats" data-build-stats aria-live="polite">${this.statsContent()}</div>
-        ${button('destination', 'Pick a planet →', 'rocket-primary')}`;
+      return `<div class="rocket-parts">${PART_SLOTS.map(
+        (slot) => `
+<div class="rocket-part-row">
+${button(slot + ':previous', '‹', 'rocket-cycle', 'Previous ' + slot + ' piece')}
+<div aria-live="polite"><span class="rocket-eyebrow">${slot.toUpperCase()} <span data-piece-count="${slot}">${this.build[slot] + 1} / 3</span></span>
+<strong data-part-name="${slot}">${getPart(this.build, slot).name}</strong></div>
+${button(slot + ':next', '›', 'rocket-cycle', 'Next ' + slot + ' piece')}
+</div>`,
+      ).join('')}</div>
+${button('destination', 'Pick a planet →', 'rocket-primary')}`;
     }
     if (this.step === 'destination') {
-      return `<div class="rocket-panel-heading"><span class="rocket-eyebrow">02 / YOUR DESTINATION</span><h2>Where shall we go?</h2><p>Pick a world for your rocket to visit.</p></div>
-        <div class="rocket-worlds" aria-label="Destinations">${DESTINATIONS.map(
+      const start = this.page * pageSize;
+      return `<div class="rocket-pages">
+${button('prev-page', '‹', 'rocket-cycle', 'Previous page')}
+<div class="rocket-worlds" aria-label="Destinations">${DESTINATIONS.slice(start, start + pageSize)
+        .map(
           (world) =>
-            `<button type="button" data-action="world:${world.id}" aria-pressed="${world.id === this.destination.id}"><img src="${planetImage(world.id)}" alt=""/><span>${world.name}</span></button>`,
-        ).join('')}</div>
-        <p class="rocket-route" data-route aria-live="polite"></p>
-        <div class="rocket-panel-actions">${button('build', '← Pieces', 'rocket-secondary')}${button('launch', 'Lift off! ↗', 'rocket-primary')}</div>`;
+            `<button type="button" data-action="world:${world.id}" aria-pressed="${world.id === this.destination.id}"><img src="${planetImage(world.id)}" alt=""><span>${world.name}</span></button>`,
+        )
+        .join('')}</div>
+${button('next-page', '›', 'rocket-cycle', 'Next page')}</div>
+<footer>${button('build', '‹ Pieces')}<div class="rocket-route"><strong data-route aria-live="polite"></strong>${pageCounter(this.page, Math.ceil(DESTINATIONS.length / pageSize))}</div>
+${button('launch', 'Lift off! ↗', 'rocket-primary')}</footer>`;
     }
-    if (this.step === 'flight') {
-      return `<div class="rocket-panel-heading"><span class="rocket-eyebrow">03 / FLIGHT IN PROGRESS</span><h2>Next stop: ${this.destination.name}.</h2><p>Your rocket flies itself. Enjoy the ride!</p></div>
-        <div class="rocket-flight-card">
-          <span class="rocket-eyebrow">MISSION STATUS</span><h3 data-flight-status role="status">Lifting off!</h3>
-          <div class="rocket-flight-percent" data-flight-percent>0%</div>
-          <progress data-flight-meter max="1" value="0" aria-label="Journey progress"></progress>
-          <div class="rocket-route-labels"><span>Lift-off</span><span>${this.destination.name}</span></div>
-          <p data-flight-speed>Getting ready to fly</p>
-        </div>
-        <div class="rocket-stats">${this.statsContent()}</div>
-        <p class="rocket-flight-hint">${getPart(this.build, 'engine').description} ${getPart(this.build, 'fins').description}</p>
-        ${button('pause', 'Pause flight', 'rocket-secondary rocket-full')}`;
-    }
-    return `<div class="rocket-panel-heading"><span class="rocket-eyebrow">MISSION COMPLETE</span><h2>Hello, ${this.destination.name}!</h2><p>Your very own rocket made it to space.</p></div>
-      <div class="rocket-arrival"><span class="rocket-arrival-check" aria-hidden="true">✓</span><h3>Safely in orbit.</h3><p>Look at that world! Ready for another adventure?</p><div class="rocket-arrival-result">${Math.round(this.flight?.duration ?? 0)} seconds of pretend space travel<br/>${getPart(this.build, 'engine').name} + ${getPart(this.build, 'fins').name}</div></div>
-      ${button('build', 'Change my rocket', 'rocket-primary')}
-      <div class="rocket-panel-actions">${button('destination', 'Another planet', 'rocket-secondary')}${button('launch', 'Fly again', 'rocket-secondary')}</div>`;
+    if (this.step === 'flight')
+      return `<div class="rocket-status"><h2>${this.destination.name}</h2>
+<strong data-flight-status role="status">${PHASE_TEXT[this.phase]}</strong>
+<span data-flight-percent>0%</span>
+<progress data-flight-meter max="1" value="0" aria-label="Journey progress"></progress></div>
+${button('pause', 'Pause flight', 'rocket-primary')}`;
+    return `<h2>✓ Hello, ${this.destination.name}!</h2>
+${button('build', 'Change my rocket', 'rocket-primary')}
+${button('destination', 'Another planet')}
+${button('launch', 'Fly again')}`;
   }
 
   private statsContent(): string {
@@ -249,13 +274,10 @@ export class RocketWorkshopScene extends Phaser.Scene {
     for (const slot of PART_SLOTS) {
       const part = getPart(this.build, slot);
       this.setText(`[data-part-name="${slot}"]`, part.name);
-      this.setText(`[data-part-description="${slot}"]`, part.description);
       this.setText(`[data-piece-count="${slot}"]`, `${this.build[slot] + 1} / 3`);
     }
     const stage = this.menu.root.querySelector('[data-stage]');
     if (stage) stage.innerHTML = stageArt(this.build, this.destination.id, false);
-    const stats = this.menu.root.querySelector('[data-build-stats]');
-    if (stats) stats.innerHTML = this.statsContent();
   }
 
   private refreshDestination(): void {
@@ -268,10 +290,7 @@ export class RocketWorkshopScene extends Phaser.Scene {
       );
     }
     const plan = planFlight(this.build, this.destination);
-    this.setText(
-      '[data-route]',
-      `${this.destination.name} · About ${Math.round(plan.duration)} seconds of pretend flight`,
-    );
+    this.setText('[data-route]', `${this.destination.name} · About ${Math.round(plan.duration)} s`);
     const launch = this.menu.root.querySelector('[data-action="launch"]');
     launch?.setAttribute('aria-label', `Lift off to ${this.destination.name}`);
   }
@@ -303,8 +322,6 @@ export class RocketWorkshopScene extends Phaser.Scene {
     if (percent !== this.lastPercent) {
       this.lastPercent = percent;
       if (this.flightPercent) this.flightPercent.textContent = `${percent}%`;
-      if (this.speedText)
-        this.speedText.textContent = `Pretend speed: ${Math.round(sample.velocity)} space units / second`;
     }
   }
 

@@ -54,6 +54,15 @@ export class AstronautAcademyScene extends Phaser.Scene {
 
   private activate(id: string): void {
     if (id === 'library') return this.leave();
+    if (id === 'info') {
+      const info = this.menu.root.querySelector<HTMLElement>('.academy-source')!;
+      info.hidden = !info.hidden;
+      this.menu.root.querySelector<HTMLElement>('.academy-welcome-skills')!.hidden = !info.hidden;
+      const toggle = this.menu.root.querySelector<HTMLButtonElement>('[data-action="info"]')!;
+      toggle.setAttribute('aria-expanded', String(!info.hidden));
+      toggle.textContent = info.hidden ? 'Info' : 'Close';
+      return;
+    }
     if (id === 'mute') {
       preferences.toggleMute();
       return;
@@ -97,7 +106,9 @@ export class AstronautAcademyScene extends Phaser.Scene {
     if (!next.solved) return this.feedback(`Keep exploring! ${task.hint}`);
     this.training = next;
     this.render();
-    this.menu.root.querySelector<HTMLButtonElement>('[data-action="next"]')?.focus();
+    this.menu.root
+      .querySelector<HTMLButtonElement>('[data-action="next"]')
+      ?.focus({ preventScroll: true });
     playPlacementTone(preferences.current.muted);
     speak(`You found it! ${task.fact}`, preferences.current.muted);
   }
@@ -112,23 +123,69 @@ export class AstronautAcademyScene extends Phaser.Scene {
     if (focusHeading) stopSpeaking();
     const station = STATIONS[this.training.station]!;
     const done = this.training.complete;
+    const active = this.started && !done;
+    const extra = !this.started
+      ? button('info', 'Info')
+      : active
+        ? button('read', 'Read to me')
+        : '';
     this.menu.setContent(`
-      ${spaceHeader('Astronaut Academy')}
-      <ol class="academy-stations" aria-label="Training stations">${STATIONS.map((item, index) => `<li ${this.started && !done && index === this.training.station ? 'aria-current="step"' : ''} class="${done || index < this.training.station ? 'finished' : ''}"><span aria-hidden="true">${done || index < this.training.station ? '✓' : `0${index + 1}`}</span>${item.title}${done || index < this.training.station ? '<span class="academy-sr"> complete</span>' : ''}</li>`).join('')}</ol>
-      <main class="academy-workspace"><div class="academy-illustration"><span class="academy-kicker">${done ? 'EXPLORER / TRAINING COMPLETE' : !this.started ? 'YOUR NEXT ADVENTURE STARTS HERE' : `STATION 0${this.training.station + 1} / ${station.skill.toUpperCase()}`}</span>${stageArt(this.training.station, done)}<div class="academy-art-caption"><span class="academy-kicker">${done ? 'CURIOUS MINDS GO FAR' : 'SMALL STEPS. BIG DISCOVERIES.'}</span><strong>${done ? 'Keep asking questions.' : !this.started ? 'Hello, space explorer.' : station.skill + '.'}</strong><p>A pretend mission. Real things to learn.</p></div></div>
-        <section class="academy-panel" aria-labelledby="academy-title">${this.panel()}</section></main>`);
+      ${spaceHeader('Astronaut Academy', extra)}
+      <main class="academy-workspace ${active ? 'academy-training' : ''}">
+        <div class="academy-illustration">
+          ${stageArt(this.training.station, done)}
+          ${
+            active
+              ? `<div class="academy-status">
+            <strong>${station.title} · ${completedTasks(this.training)} / ${TOTAL_TASKS}</strong>
+            <progress max="${TOTAL_TASKS}" value="${completedTasks(this.training)}" aria-label="Completed training activities"></progress>
+          </div>`
+              : ''
+          }
+        </div>
+        <section class="academy-panel ${this.training.solved && !done ? 'solved' : ''}" aria-labelledby="academy-title">${this.panel()}</section>
+      </main>`);
+    const header = this.menu.root.querySelector('header')!;
+    const games = header.querySelector('button[data-action="library"]')!;
+    games.textContent = '‹ Games';
+    header.prepend(games);
     this.syncPreferences();
-    if (focusHeading) this.menu.root.querySelector<HTMLElement>('#academy-title')?.focus();
+    if (focusHeading)
+      this.menu.root.querySelector<HTMLElement>('#academy-title')?.focus({ preventScroll: true });
   }
 
   private panel(): string {
     if (!this.started)
-      return `<span class="academy-kicker">WELCOME TO YOUR TRAINING</span><h2 id="academy-title" tabindex="-1">How do you become<br/>an astronaut?</h2><p class="academy-intro">Start with curiosity. Practice with a team. Let’s try four astronaut skills!</p><div class="academy-welcome-skills">${STATIONS.map((station) => `<div>${icon(station.icon)}<span>${station.skill}</span></div>`).join('')}</div><p class="academy-note">Tap a picture to choose. Take your time.<br/>You can always try again.</p>${button('start', 'Start training →', 'academy-primary')}${button('read', 'Read to me', 'academy-read')}<p class="academy-source">Learning inspired by NASA’s astronaut education resources.</p>`;
+      return `<h2 id="academy-title">Ready to train like an astronaut?</h2>
+        <div class="academy-welcome-skills">${STATIONS.map((station) => `<div>${icon(station.icon)}<span>${station.skill}</span></div>`).join('')}</div>
+        <p class="academy-source" hidden>Learning inspired by NASA’s astronaut education resources.</p>
+        <footer>${button('start', 'Start training →', 'academy-primary')}${button('read', 'Read to me')}</footer>`;
     if (this.training.complete)
-      return `<span class="academy-kicker">ALL FOUR STATIONS COMPLETE</span><h2 id="academy-title" tabindex="-1">You did it, explorer!</h2><p class="academy-intro">You practiced thinking like an astronaut.</p><div class="academy-certificate"><div class="academy-seal" aria-hidden="true">✦</div><strong>Astronaut Academy</strong><span>TRAINING COMPLETE</span><ul>${STATIONS.map((station) => `<li>✓ ${station.skill}</li>`).join('')}</ul></div><p class="academy-note">Real astronauts keep learning and practicing. Stay curious, and keep working together!</p>${button('replay', 'Train again', 'academy-primary')}${button('games', 'Choose another game')}`;
+      return `<div class="academy-certificate">
+        <h2 id="academy-title" tabindex="-1">✦ Training complete!</h2>
+        <strong>Astronaut Academy</strong>
+        <ul>${STATIONS.map((station) => `<li>✓ ${station.skill}</li>`).join('')}</ul>
+      </div>
+      <footer>${button('replay', 'Train again', 'academy-primary')}${button('library', 'Choose another game')}</footer>`;
     const task = currentTask(this.training)!;
     const station = STATIONS[this.training.station]!;
-    return `<div class="academy-task-top"><span class="academy-kicker">${station.title.toUpperCase()} / ACTIVITY ${this.training.task + 1} OF ${station.tasks.length}</span>${button('read', 'Read to me', 'academy-read')}</div><div class="academy-progress-label"><span>Your training</span><span>${completedTasks(this.training)} / ${TOTAL_TASKS} activities</span></div><progress max="${TOTAL_TASKS}" value="${completedTasks(this.training)}" aria-label="Completed training activities"></progress><h2 id="academy-title" tabindex="-1">${task.prompt}</h2><p class="academy-note">${this.training.solved ? 'You found it! Here is why.' : 'Tap a picture to choose.'}</p><div class="academy-choices">${task.choices.map((item) => `<button type="button" data-action="choose:${item.id}" ${this.training.solved ? 'disabled' : ''} class="${this.training.solved && item.id === task.answer ? 'chosen' : ''}">${icon(item.icon)}<span>${item.label}</span>${this.training.solved && item.id === task.answer ? '<b class="academy-choice-check">✓ Chosen</b>' : ''}</button>`).join('')}</div><div class="academy-feedback ${this.training.solved ? 'solved' : ''}" data-feedback role="status" aria-live="polite">${this.training.solved ? task.fact : 'Every astronaut starts by learning. You can do this!'}</div>${this.training.solved ? button('next', this.training.task < station.tasks.length - 1 ? 'Next activity →' : this.training.station < STATIONS.length - 1 ? 'Next station →' : 'Finish training ✦', 'academy-primary') : button('hint', 'Give me a hint', 'academy-hint')}`;
+    const solved = this.training.solved;
+    const next =
+      this.training.task < station.tasks.length - 1
+        ? 'Next activity →'
+        : this.training.station < STATIONS.length - 1
+          ? 'Next station →'
+          : 'Finish training ✦';
+    return `<h2 id="academy-title" tabindex="-1">${task.prompt}</h2>
+      <div class="academy-choices">${task.choices
+        .map((item) => {
+          const chosen = solved && item.id === task.answer;
+          return `<button type="button" data-action="choose:${item.id}" ${solved ? 'disabled' : ''} class="${chosen ? 'chosen' : ''}">
+          ${icon(item.icon)}<span>${chosen ? '✓ ' : ''}${item.label}</span></button>`;
+        })
+        .join('')}</div>
+      <div class="academy-feedback" data-feedback role="status">${solved ? task.fact : 'Tap a picture to choose.'}</div>
+      ${solved ? button('next', next, 'academy-primary') : button('hint', 'Give me a hint', 'academy-hint')}`;
   }
 
   private syncPreferences = (): void => {
