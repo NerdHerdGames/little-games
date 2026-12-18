@@ -5,6 +5,7 @@ export function create(): Activity {
     rows = 4;
   let popped = new Set<number>();
   let set = 0;
+  let initialized = false;
   const bubbles = () =>
     repeat(cols * rows, (i) => {
       const x = (((i % cols) + 0.5) * 720) / cols,
@@ -17,7 +18,16 @@ export function create(): Activity {
             shape(x + r * 0.41, y + r * 0.45, r * 0.1, '#fff', 'none');
     });
   return {
-    render() {
+    render(ctx) {
+      // Choose once so a rotation never rearranges a partially popped board.
+      if (!initialized) {
+        initialized = true;
+        const { clientWidth, clientHeight } = ctx.root;
+        if ((clientHeight > 0 && clientHeight < 286) || (clientWidth > 0 && clientWidth < 486)) {
+          cols = 4;
+          rows = 2;
+        }
+      }
       return scene(
         sky('#3979b2', '#89d6e6') + `<g class="cr-bubbles">${bubbles()}</g>`,
         popped.size === cols * rows

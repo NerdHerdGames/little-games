@@ -7,6 +7,8 @@ export interface GameSpec {
   description: string;
   categories: readonly CategoryId[];
   symbol: string;
+  /** Fit a creative scene and its controls in one viewport, with the note under the title. */
+  fitArtwork?: boolean;
   /** Optional local recording, with cues addressed in seconds. */
   audioUrl?: string;
   create: () => Activity;

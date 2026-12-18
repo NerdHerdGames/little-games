@@ -49,11 +49,12 @@ export class ActivityScene extends Phaser.Scene {
       spec.title,
     );
     const host = this.menu.root;
+    host.classList.toggle('ag-fit-artwork', !!spec.fitArtwork);
     const reset = button('hub-reset', 'Reset');
     const header = space
       ? spaceHeader(spec.title, reset)
       : `<header class="ag-head">
-        <div><small>${CATEGORIES[category]}</small><h1>${spec.title}</h1></div>
+        <div>${spec.fitArtwork ? '' : `<small>${CATEGORIES[category]}</small>`}<h1>${spec.title}</h1>${spec.fitArtwork ? '<div class="ag-note"></div>' : ''}</div>
         <nav>${reset}${button('hub-mute', 'Sound')}${button('hub-library', '‹ Games')}</nav>
       </header>`;
     this.menu.setContent(`${header}<div class="ag-body ag-${id}"></div>`);
@@ -106,6 +107,10 @@ export class ActivityScene extends Phaser.Scene {
         : undefined;
     this.dirty = false;
     root.innerHTML = this.model.render(this.context);
+    if (this.spec.fitArtwork) {
+      const note = root.querySelector('.ag-note');
+      if (note) this.menu.root.querySelector('.ag-head .ag-note')?.replaceWith(note);
+    }
     this.menu.refreshButtons();
     if (action)
       root

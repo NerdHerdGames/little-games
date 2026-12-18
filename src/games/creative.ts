@@ -51,6 +51,7 @@ export const creative: readonly GameSpec[] = [
   },
   {
     id: 'bubble-pop',
+    fitArtwork: true,
     title: 'Bubble Pop',
     symbol: '🫧',
     description: 'Pop bubbles, then make more whenever you like.',
@@ -59,6 +60,7 @@ export const creative: readonly GameSpec[] = [
   },
   {
     id: 'water-ripples',
+    fitArtwork: true,
     title: 'Water Ripples',
     symbol: '💧',
     description: 'Tap the water and watch circles meet.',
@@ -67,6 +69,7 @@ export const creative: readonly GameSpec[] = [
   },
   {
     id: 'magnetic-particles',
+    fitArtwork: true,
     title: 'Magnetic Particles',
     symbol: '🧲',
     description: 'Pull and push tiny stars with your finger.',
